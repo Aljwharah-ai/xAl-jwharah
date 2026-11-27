@@ -32,6 +32,7 @@ import { useQueryUserId } from "../../lib/query/query";
 import type { RpcClient } from "../../lib/query/rpc";
 import { SpaceRpcProvider } from "../../lib/query/space-rpc";
 import { useEventListener } from "../../lib/use-event-listener";
+import { AjInAppHelp } from "../AjPublicResources";
 import { ModelSettingsOverlay } from "../model-settings/ModelSettingsOverlay";
 import type { SettingsSpace } from "../shell/create-delete-dialogs";
 import type { SettingsSection } from "../shell/shell-overlay-url";
@@ -421,6 +422,11 @@ export function SettingsOverlay({
                       onBotAvatarSetChange={onBotAvatarSetChange}
                       onAccountImported={onAccountImported}
                       onImportAgent={onImportAgent}
+                    />
+                  ) : null}
+                  {section === "general" ? (
+                    <AjInAppHelp
+                      language={i18n.locale.toLowerCase().startsWith("ar") ? "ar" : "en"}
                     />
                   ) : null}
                   {section === "spaces" ? (

@@ -79,6 +79,13 @@ export default function SettingsLayout() {
           contentStyle: { backgroundColor: native.groupedPage },
         }}
       />
+      <Stack.Screen
+        name="help"
+        options={{
+          ...glassHeaderOptions(t`Help & contact`),
+          contentStyle: { backgroundColor: native.groupedPage },
+        }}
+      />
       <Stack.Screen name="ai-data-sharing" options={glassHeaderOptions(t`AI data sharing`)} />
       <Stack.Screen name="archived-bots" options={{ title: t`Archived` }} />
       <Stack.Screen name="change-password" options={{ title: t`Change password` }} />

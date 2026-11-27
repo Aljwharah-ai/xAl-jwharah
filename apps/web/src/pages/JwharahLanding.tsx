@@ -1,6 +1,8 @@
 import { ArrowDownToLine, ArrowRight, ArrowUpRight, Globe, Network, Terminal } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
+import { AjPublicResources } from "./AjPublicResources";
 import "./jwharah-landing.css";
+import "./jwharah-motion.css";
 
 const COPY = {
   ar: {
@@ -247,6 +249,7 @@ export function JwharahLanding() {
             )}
           </div>
         </section>
+        <AjPublicResources language={english ? "en" : "ar"} />
       </main>
 
       <footer className="aj-launch__footer aj-launch__wrap">

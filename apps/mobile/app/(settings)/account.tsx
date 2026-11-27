@@ -431,18 +431,21 @@ export default function Account() {
             : null}
         </SettingsGroup>
 
-        {writeReviewUrl() ? (
-          <SettingsGroup>
-            {writeReviewUrl() ? (
-              <SettingsRow
-                accessibilityRole="button"
-                leading={icon({ ios: "star", android: "star-outline" })}
-                title={t`Rate Al jwharah`}
-                onPress={openWriteReview}
-              />
-            ) : null}
-          </SettingsGroup>
-        ) : null}
+        <SettingsGroup>
+          {settingsLink({
+            title: t`Help & contact`,
+            href: "/help",
+            icon: { ios: "questionmark.circle", android: "help-circle-outline" },
+          })}
+          {writeReviewUrl() ? (
+            <SettingsRow
+              accessibilityRole="button"
+              leading={icon({ ios: "star", android: "star-outline" })}
+              title={t`Rate Al jwharah`}
+              onPress={openWriteReview}
+            />
+          ) : null}
+        </SettingsGroup>
 
         <View style={styles.section}>
           <NativeActionButton

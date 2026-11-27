@@ -1,0 +1,171 @@
+@media (prefers-reduced-motion: no-preference) {
+  .aj-launch__intro,
+  .aj-launch__showcase {
+    animation: aj-enter 720ms cubic-bezier(0.17, 0.78, 0.31, 1) backwards;
+  }
+
+  .aj-launch__showcase {
+    animation-delay: 80ms;
+  }
+
+  .aj-launch__stage[data-cinematic="true"] .aj-launch__falcon {
+    transform-origin: 25% 55%;
+    animation: aj-shaheen-focus 1700ms cubic-bezier(0.17, 0.78, 0.31, 1) backwards;
+  }
+
+  .aj-launch__stage::after,
+  .aj-launch__start::after {
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    pointer-events: none;
+    content: "";
+    background: linear-gradient(
+      107deg,
+      transparent 30%,
+      #e5a06119 43%,
+      #ffe0a537 51%,
+      #f09c561a 58%,
+      transparent 69%
+    );
+    opacity: 0;
+  }
+
+  .aj-launch__stage::after {
+    animation: aj-amber-sweep 1950ms ease-out 360ms backwards;
+  }
+
+  .aj-launch__start::after {
+    z-index: -1;
+  }
+
+  .aj-launch__feature-icon {
+    position: relative;
+  }
+
+  .aj-launch__feature-icon::after {
+    position: absolute;
+    inset: -1px;
+    border: 1px solid #edab6880;
+    border-radius: inherit;
+    pointer-events: none;
+    content: "";
+    opacity: 0;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .aj-launch__feature:hover .aj-launch__feature-icon {
+      animation: aj-icon-turn 600ms cubic-bezier(0.2, 0.74, 0.23, 1);
+    }
+
+    .aj-launch__feature:hover .aj-launch__feature-icon::after {
+      animation: aj-icon-ring 700ms ease-out;
+    }
+
+    .aj-launch__start:hover::after {
+      animation: aj-amber-sweep 1400ms ease-out;
+    }
+  }
+
+  @supports (animation-timeline: view()) {
+    .aj-launch__feature-icon > svg {
+      animation: aj-icon-arrive linear both;
+      animation-timeline: view(block);
+      animation-range: entry 0% entry 100%;
+    }
+
+    .aj-launch__start-art {
+      transform-origin: center 62%;
+      animation: aj-billboard-depth linear both;
+      animation-timeline: view(block);
+      animation-range: entry 0% cover 43%;
+    }
+
+    .aj-launch__start::after {
+      animation: aj-amber-sweep linear both;
+      animation-timeline: view(block);
+      animation-range: entry 2% cover 32%;
+    }
+  }
+}
+
+@keyframes aj-enter {
+  from {
+    opacity: 0.72;
+    translate: 0 14px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes aj-shaheen-focus {
+  from {
+    scale: 1.055;
+  }
+  to {
+    scale: 1;
+  }
+}
+
+@keyframes aj-amber-sweep {
+  0% {
+    opacity: 0;
+    translate: -25% 0;
+  }
+  34% {
+    opacity: 0.55;
+  }
+  100% {
+    opacity: 0;
+    translate: 27% 0;
+  }
+}
+
+@keyframes aj-icon-turn {
+  0%,
+  100% {
+    rotate: 0deg;
+    scale: 1;
+  }
+  43% {
+    rotate: -9deg;
+    scale: 1.115;
+  }
+}
+
+@keyframes aj-icon-ring {
+  from {
+    opacity: 0.65;
+    scale: 1;
+  }
+  to {
+    opacity: 0;
+    scale: 1.3;
+  }
+}
+
+@keyframes aj-icon-arrive {
+  from {
+    opacity: 0.64;
+    scale: 0.86;
+    rotate: -13deg;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+    rotate: 0deg;
+  }
+}
+
+@keyframes aj-billboard-depth {
+  from {
+    scale: 1.11;
+    translate: 0 5%;
+  }
+  to {
+    scale: 1;
+    translate: 0 0;
+  }
+}
