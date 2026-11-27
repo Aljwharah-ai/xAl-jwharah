@@ -225,6 +225,7 @@
   position: relative;
   isolation: isolate;
   overflow: hidden;
+  width: 100%;
   min-height: 22rem;
   aspect-ratio: 1.18;
   background:
