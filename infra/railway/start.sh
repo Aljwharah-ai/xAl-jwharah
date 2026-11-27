@@ -16,10 +16,15 @@ if [[ "${1:-}" != serve ]]; then
   exec env -u DATABASE_MIGRATION_URL bash "$0" serve "${2:-railway}"
 fi
 
-# Railway computers run in their own environment; the Render template uses another provider.
+# Railway computers run in a separate environment. An operator can explicitly start a
+# login-only preview with SANDBOX_PROVIDER=none, without granting a workspace API token.
+# Other providers (including Render's choices) keep their own setup.
 if [[ "${2:-railway}" == railway ]]; then
-  export RAILWAY_ENVIRONMENT_ID
-  RAILWAY_ENVIRONMENT_ID=$(node infra/railway/sandbox-environment.mjs)
+  export SANDBOX_PROVIDER="${SANDBOX_PROVIDER:-railway}"
+  if [[ "$SANDBOX_PROVIDER" == railway ]]; then
+    export RAILWAY_ENVIRONMENT_ID
+    RAILWAY_ENVIRONMENT_ID=$(node infra/railway/sandbox-environment.mjs)
+  fi
 fi
 pnpm --filter @rakazo/api exec node dist/cli/bootstrap-owner.js
 unset OWNER_PASSWORD
