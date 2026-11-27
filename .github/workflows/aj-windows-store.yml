@@ -67,11 +67,11 @@ jobs:
           New-Item -ItemType Directory $stage | Out-Null
           $archive = [System.IO.Compression.ZipFile]::OpenRead($package.FullName)
           try {
-            # MakeAppx names can use Windows separators; GetEntry compares raw strings.
-            # Index file names in Windows path form and reject ambiguous duplicates.
+            # AppX ZIP part names are URI-encoded (e.g. Al%20jwharah.exe).
+            # Decode once and normalize separators to match manifest paths.
             $entries = @{}
             foreach ($archiveEntry in $archive.Entries) {
-              $key = $archiveEntry.FullName.Replace('\', '/')
+              $key = [Uri]::UnescapeDataString($archiveEntry.FullName).Replace('\', '/')
               if ($key.EndsWith('/')) { continue }
               if ($entries.ContainsKey($key)) { throw "Duplicate package path: $key." }
               $entries[$key] = $archiveEntry
