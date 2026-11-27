@@ -16,16 +16,25 @@ export function mountAuthCapabilities(
     email,
     billing,
   }: {
-    env: AppEnv;
-    auth: Auth;
+    env: Pick<
+      AppEnv,
+      | "crispWebsiteId"
+      | "demoAccount"
+      | "desktopStackToken"
+      | "oidc"
+      | "passkeyAndroidCertFingerprints"
+      | "passkeyAppleAppIds"
+      | "passwordAuth"
+      | "social"
+      | "webOrigin"
+    >;
+    auth: Pick<Auth, "emailCodeSignIn" | "passkeyRpId" | "registrationOpen" | "ssoAvailability">;
     email: TransactionalEmailProvider | undefined;
     billing: BillingService | undefined;
   },
 ) {
   app.get("/api/auth/capabilities", (c) => {
-    const registrationOpen = env.desktopStackToken
-      ? auth.registrationOpen(c.req.raw.headers)
-      : undefined;
+    const registrationOpen = auth.registrationOpen(c.req.raw.headers);
     return c.json({
       sso: env.oidc
         ? { name: env.oidc.name, availability: auth.ssoAvailability() ?? "checking" }
@@ -36,7 +45,9 @@ export function mountAuthCapabilities(
       resetUrl:
         env.passwordAuth !== false && email ? new URL("/reset-password", env.webOrigin).href : null,
       emailCode: auth.emailCodeSignIn,
-      registrationOpen,
+      // Private hosted deployments must also send new visitors to sign-in. Leave the
+      // ordinary open response unchanged; desktop admission can vary by request.
+      registrationOpen: env.desktopStackToken || !registrationOpen ? registrationOpen : undefined,
       billing: Boolean(billing),
       passkeyRpId: auth.passkeyRpId,
       nativePasskeys: nativePasskeys(env, auth.passkeyRpId),

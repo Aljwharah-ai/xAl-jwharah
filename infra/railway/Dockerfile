@@ -11,6 +11,9 @@ COPY --chmod=755 . .
 RUN pnpm install --frozen-lockfile
 RUN pnpm --filter @rakazo/db generate
 RUN pnpm --filter @rakazo/api --filter @rakazo/worker build
+# Public renderer settings only; never pass secrets as build arguments.
+ARG VITE_AJ_PUBLIC_LANDING
+ARG VITE_AJ_WINDOWS_DOWNLOAD_URL
 RUN RAKAZO_ALLOW_DEV_SECRETS=1 pnpm --filter @rakazo/web build
 RUN install -d -m 750 -o node -g node /data /app/apps/web/node_modules/.vite-temp
 RUN /tmp/apt-security.sh --check && rm -f /tmp/apt-security.sh

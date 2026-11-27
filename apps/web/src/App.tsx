@@ -42,7 +42,7 @@ import { completeSsoCallback, SSO_CALLBACK_PATH } from "./lib/auth/sso-flow";
 import { getLabs, subscribeLabs } from "./lib/bootstrap";
 import { syncWebLogoAvatarIdentity } from "./lib/bots/logo-avatar-activity";
 import { syncCallIdentity } from "./lib/calls/call-session";
-import { analyticsSurface } from "./lib/platform/desktop";
+import { analyticsSurface, desktopBridge } from "./lib/platform/desktop";
 import { identifyMonitoringUser } from "./lib/platform/monitoring";
 import { markAfterPaint, markOnce } from "./lib/platform/performance";
 import { lazyComponent } from "./lib/platform/preload-recovery";
@@ -57,6 +57,9 @@ import { SharedPagePage } from "./pages/SharedPage";
 import { ShellPage } from "./pages/Shell";
 import { AppRailLayout } from "./pages/shell/app-rail";
 
+const JwharahLanding = lazyComponent(() =>
+  import("./pages/JwharahLanding").then((module) => module.JwharahLanding),
+);
 const PageReviewHost = lazyComponent(() =>
   import("./components/pages/PageReviewHost").then((module) => module.default),
 );
@@ -108,12 +111,26 @@ const linkFavicons: LinkFavicons = {
 };
 
 export function App() {
+  const { pathname, search } = useLocation();
+  // A public landing cannot depend on the API/session being reachable.
+  // Keep the desktop shell and any legacy sign-in redirect on the existing app path.
+  const launchHost = ["aljwharah.ai", "www.aljwharah.ai"].includes(window.location.hostname);
+  const launchEnabled = launchHost || import.meta.env.VITE_AJ_PUBLIC_LANDING === "true";
+  const showLanding =
+    launchEnabled &&
+    pathname === "/" &&
+    !desktopBridge() &&
+    !new URLSearchParams(search).has("next");
   const loadRemoteImages = remoteImagesPreference.use();
   return (
     <RemoteImagesContext.Provider value={loadRemoteImages}>
       <LinkFaviconsContext.Provider value={linkFavicons}>
         <ErrorBoundary fallback={<AppFailed />}>
-          {window.location.pathname === SSO_CALLBACK_PATH ? (
+          {showLanding ? (
+            <Suspense fallback={<PageLoading />}>
+              <JwharahLanding />
+            </Suspense>
+          ) : window.location.pathname === SSO_CALLBACK_PATH ? (
             <SsoCallbackPage />
           ) : window.location.pathname === "/integrations/callback" ? (
             <IntegrationCallbackPage />

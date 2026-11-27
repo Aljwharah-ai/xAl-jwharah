@@ -247,3 +247,34 @@ it("tells the call session who is signed in, without counting an unreachable loo
     vi.unstubAllGlobals();
   }
 });
+
+it("shows the launch page before probing a session and links to real sign-in", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.stubEnv("VITE_AJ_PUBLIC_LANDING", "true");
+  capability.session = { isPending: false, data: null, error: { status: 503 } };
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  try {
+    await act(async () => {
+      root.render(
+        <MemoryRouter initialEntries={["/"]}>
+          <App />
+        </MemoryRouter>,
+      );
+      await flush();
+    });
+    await act(async () => {
+      await vi.waitFor(() => expect(container.querySelector(".aj-launch")).not.toBeNull());
+    });
+    expect(container.querySelector(".aj-launch")?.getAttribute("dir")).toBe("rtl");
+    expect(container.querySelector("h1")?.textContent).toContain("إلى نتيجة.");
+    expect(container.querySelector("a[href='/sign-in?next=%2Fapp']")).not.toBeNull();
+    expect(container.querySelector("a[href='/?lang=en']")).not.toBeNull();
+    expect(container.querySelector("[data-rakazo-app-state]")).toBeNull();
+  } finally {
+    await act(async () => root.unmount());
+    capability.session = null;
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  }
+});

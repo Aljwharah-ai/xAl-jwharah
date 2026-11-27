@@ -12,10 +12,21 @@ cd xAl-jwharah
 bash infra/compose/configure-aj.sh
 docker compose --env-file .env -f infra/compose/docker-compose.yml up -d --build
 docker compose --env-file .env -f infra/compose/docker-compose.yml ps
-curl --fail --silent --show-error -H 'Host: aljwharah.ai' http://127.0.0.1:5173/health
+curl --fail --silent --show-error -H 'Host: aljwharah.ai' http://127.0.0.1:5173/api/auth/capabilities
 ```
 
 The configuration script refuses to overwrite `.env`, keeps both web and database services off public ports, and disables public registration. Configure an AI model using your own provider credentials. Never put them or the Cloudflare tunnel token in Git. Provision the owner through [account bootstrap](./self-host-accounts.md#installations-without-email), using the same Compose arguments as above. Preserve and back up the Postgres and data volumes. A model key is not needed for the health check.
+
+## Run the source build on Railway
+
+- Import **Aljwharah-ai/xAl-jwharah**, use `main` and the repository root, and build `infra/railway/Dockerfile`. On new services, set `RAILWAY_DOCKERFILE_PATH=infra/railway/Dockerfile` and set the health check to `/api/auth/capabilities` in the service settings; legacy services can read `railway.json`. Do not use a stock image.
+- Attach a private PostgreSQL service and set `DATABASE_URL`. Prefer separate migration-owner and restricted runtime database roles; see [database roles](./self-host-configuration.md#database-roles).
+- Mount persistent storage at `/data`, use one app replica, and keep the app service awake. Set the service variable `PORT=5173` and public target port to 5173.
+- Set `BETTER_AUTH_URL`, `WEB_ORIGIN` and `API_URL` to the deployment's verified HTTPS origin. Set `RAKAZO_ALLOWED_HOSTS` to a comma-separated list including `healthcheck.railway.app` and your deployment hostname.
+- Set independent secret values for `BETTER_AUTH_SECRET`, `ENCRYPTION_KEY`, `SCREEN_PROXY_SECRET`, and the private `OWNER_PASSWORD` (at least 16 characters), plus `OWNER_EMAIL`. Enter secrets in service variables only. Startup migrates the database, provisions the private owner, and waits for internal API readiness.
+- For Railway computers, set `SANDBOX_PROVIDER=railway` and a restricted `RAILWAY_API_TOKEN` that can manage environments and sandboxes in the selected project. Startup uses a sandbox environment separate from the app database. User-interactive terminal and persistence capabilities depend on the selected computer provider.
+- For a temporary Railway domain, set `VITE_AJ_PUBLIC_LANDING=true` before building to preview the landing page. Keep `VITE_AJ_WINDOWS_DOWNLOAD_URL` unset until a verified installer is available. Both are public build-time settings.
+- Confirm `GET /api/auth/capabilities` returns JSON, reports `registrationOpen: false`, and is reachable without an account. A success at `/` alone does not verify the API. Configure an authorized model and verify that one real chat task can open the browser, use the shell, and delegate work before changing production DNS.
 
 ## Connect Cloudflare without interrupting the current site
 
