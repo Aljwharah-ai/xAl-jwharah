@@ -57,6 +57,9 @@ import { SharedPagePage } from "./pages/SharedPage";
 import { ShellPage } from "./pages/Shell";
 import { AppRailLayout } from "./pages/shell/app-rail";
 
+const AjGuestChat = lazyComponent(() =>
+  import("./pages/AjGuestChat").then((module) => module.AjGuestChat),
+);
 const JwharahLanding = lazyComponent(() =>
   import("./pages/JwharahLanding").then((module) => module.JwharahLanding),
 );
@@ -121,20 +124,19 @@ export function App() {
     (/^#aj-[a-z0-9-]+$/.test(hash) || params.get("lang") === "ar" || params.get("lang") === "en");
   const showAbout = ajWeb && /^\/about\/?$/.test(pathname);
   const enterAj = ajWeb && pathname === "/";
+  const redirectAj = enterAj && (params.has("next") || legacyAbout);
   const loadRemoteImages = remoteImagesPreference.use();
   return (
     <RemoteImagesContext.Provider value={loadRemoteImages}>
       <LinkFaviconsContext.Provider value={linkFavicons}>
         <ErrorBoundary fallback={<AppFailed />}>
-          {enterAj ? (
+          {redirectAj ? (
             <Navigate
               replace
               to={
-                next
-                  ? `/sign-in?next=${encodeURIComponent(next)}`
-                  : legacyAbout
-                    ? { pathname: "/about", search, hash }
-                    : "/app"
+                legacyAbout
+                  ? { pathname: "/about", search, hash }
+                  : `/sign-in?next=${encodeURIComponent(next ?? "/app")}`
               }
             />
           ) : showAbout ? (
@@ -146,7 +148,7 @@ export function App() {
           ) : window.location.pathname === "/integrations/callback" ? (
             <IntegrationCallbackPage />
           ) : (
-            <SessionApp />
+            <SessionApp guestAtRoot={enterAj} />
           )}
         </ErrorBoundary>
       </LinkFaviconsContext.Provider>
@@ -154,7 +156,7 @@ export function App() {
   );
 }
 
-function SessionApp() {
+function SessionApp({ guestAtRoot }: { guestAtRoot: boolean }) {
   const [searchParams] = useSearchParams();
   const next = signInNext(searchParams.get("next"));
   const boardEnabled = useSyncExternalStore(
@@ -213,6 +215,16 @@ function SessionApp() {
     markAfterPaint("rk:renderer:session-painted");
   }, [session.isPending]);
 
+  // The public chat is independent of the account API, but a valid session still opens /app.
+  if (guestAtRoot && (gate !== "loading" || nextHolding || nextHoldingAnonymous)) {
+    return session.data?.user ? (
+      <Navigate to="/app" replace />
+    ) : (
+      <Suspense fallback={<PageLoading />}>
+        <AjGuestChat />
+      </Suspense>
+    );
+  }
   if (showSessionUnavailable(gate, nextHolding)) {
     return <SessionUnavailable refetch={session.refetch} />;
   }

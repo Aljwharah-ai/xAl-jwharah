@@ -317,13 +317,23 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
       }
     >
       {sent ? (
-        <div className="w-full text-center">
+        <div className="w-full space-y-4 text-center">
+          {mode === "up" ? (
+            <p role="status" className="text-body-sm text-muted-foreground">
+              <Trans>Open the verification link in your email, then return here to sign in.</Trans>
+            </p>
+          ) : null}
           <Link to={`/sign-in${nextQuery}`} className="font-medium text-foreground">
             <Trans>Back to sign in</Trans>
           </Link>
         </div>
       ) : (
         <>
+          {mode === "in" && reset?.registrationOpen === false && !codeStep ? (
+            <p className="mb-4 w-full rounded-lg border border-border bg-muted p-3 text-body-sm text-muted-foreground">
+              <Trans>New account registration is closed. Sign in with an existing account.</Trans>
+            </p>
+          ) : null}
           {capabilityError ? (
             <div role="alert" className="w-full text-center">
               <p>
@@ -489,11 +499,20 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
                     placeholder={t`Password`}
                     type="password"
                     required={!useCode}
+                    aria-describedby={useCode ? "auth-password-option" : undefined}
                     minLength={mode === "up" ? MIN_PASSWORD_LENGTH : undefined}
                     maxLength={MAX_PASSWORD_LENGTH}
                     size="xl"
                     className={fieldClass}
                   />
+                  {useCode ? (
+                    <p
+                      id="auth-password-option"
+                      className="mt-2 text-body-sm text-muted-foreground"
+                    >
+                      <Trans>Leave this blank to continue with a code sent to your email.</Trans>
+                    </p>
+                  ) : null}
                   {mode === "in" && reset?.passwordReset ? (
                     <div className="mt-2 text-right text-body">
                       <Link to="/forgot-password" className="font-medium text-foreground">

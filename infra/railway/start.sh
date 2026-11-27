@@ -29,8 +29,14 @@ if [[ "${2:-railway}" == railway ]]; then
 fi
 pnpm --filter @rakazo/api exec node dist/cli/bootstrap-owner.js
 unset OWNER_PASSWORD
-# Personal template: registration is operator configuration, never an app-account permission.
-export SIGNUPS_ENABLED=false
+# Personal template: registration stays closed unless the operator explicitly allows
+# exact email addresses and configures verification mail. Bootstrap never opens signup.
+if [[ "${2:-railway}" == railway ]]; then
+  SIGNUPS_ENABLED="$(node infra/railway/signup-policy.mjs)"
+else
+  SIGNUPS_ENABLED=false
+fi
+export SIGNUPS_ENABLED
 
 # All processes share one volume; a failed process restarts the whole service.
 trap 'kill $(jobs -pr) 2>/dev/null || true; wait || true' EXIT

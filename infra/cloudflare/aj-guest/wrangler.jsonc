@@ -1,0 +1,19 @@
+{
+  "name": "aj-guest-chat",
+  "main": "index.mjs",
+  "compatibility_date": "2026-11-27",
+  "workers_dev": false,
+  "preview_urls": false,
+  "ai": { "binding": "AI" },
+  "durable_objects": { "bindings": [{ "name": "QUOTA", "class_name": "GuestQuota" }] },
+  "migrations": [{ "tag": "aj-guest-v1", "new_sqlite_classes": ["GuestQuota"] }],
+  "vars": {
+    "AJ_GUEST_ENABLED": "false",
+    "AJ_GUEST_ORIGINS": "https://aljwharah.ai,https://www.aljwharah.ai"
+  },
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 0.01,
+    "traces": { "enabled": true, "head_sampling_rate": 0.01 }
+  }
+}

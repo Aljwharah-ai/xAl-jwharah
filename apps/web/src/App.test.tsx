@@ -294,7 +294,6 @@ it("opens the actual shell from the branded root for a signed-in visitor", async
 });
 
 it.each([
-  ["/", "/app"],
   ["/?next=%2Fapp%3Fimport", "/app?import"],
   ["/?next=https%3A%2F%2Fexample.com", "/app"],
 ])("uses real sign-in with a safe next destination for %s", async (entry, next) => {
@@ -306,6 +305,19 @@ it.each([
     expect(container.querySelector(".aj-launch")).toBeNull();
   });
 });
+
+it.each([null, { status: 503 }])(
+  "keeps anonymous visitors at the branded chat root even when the account server is unavailable (%j)",
+  async (error) => {
+    await verifyAjEntry("/", { isPending: false, data: null, error }, (container) => {
+      expect(container.querySelector("[data-location]")?.getAttribute("data-location")).toBe("/");
+      expect(container.querySelector(".aj-guest")?.getAttribute("dir")).toBe("rtl");
+      expect(container.querySelector("a[href='/sign-in?next=%2Fapp']")).not.toBeNull();
+      expect(container.querySelector("a[href='/about']")).not.toBeNull();
+      expect(container.querySelector(".aj-launch")).toBeNull();
+    });
+  },
+);
 
 it.each([
   ["/about", "/about"],

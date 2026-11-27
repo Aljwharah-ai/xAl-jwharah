@@ -1,0 +1,351 @@
+.aj-guest {
+  color-scheme: dark;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+  isolation: isolate;
+  color: #f5f1e9;
+  background: radial-gradient(ellipse at 52% 18%, #241c13 0, #151310 37%, #111110 76%);
+  font-family: "Noto Sans Arabic", Tahoma, system-ui, sans-serif;
+}
+
+.aj-guest :is(a, button, textarea):focus-visible {
+  outline: 2px solid #f4be73;
+  outline-offset: 3px;
+}
+
+.aj-guest__header {
+  flex: none;
+  min-block-size: 65px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 10px clamp(14px, 4vw, 48px);
+  border-block-end: 1px solid #2d2822;
+  background: #151413;
+}
+
+.aj-guest__brand,
+.aj-guest__nav {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+  font-size: 0.88rem;
+}
+
+.aj-guest__brand {
+  font-weight: 700;
+  letter-spacing: 0.025em;
+}
+
+.aj-guest__brand img,
+.aj-guest__welcome img {
+  display: block;
+  border-radius: 25%;
+}
+
+.aj-guest__badge {
+  border: 1px solid #5e4529;
+  border-radius: 100px;
+  padding: 1px 8px;
+  font-size: 0.68rem;
+  font-weight: 400;
+  color: #efbc7d;
+}
+
+.aj-guest__nav a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-block-size: 38px;
+  color: #dbd1c4;
+  text-decoration: none;
+}
+
+.aj-guest__nav a:hover {
+  color: #fff5e8;
+}
+
+.aj-guest__nav .aj-guest__signin {
+  padding-inline: 13px;
+  border-radius: 100px;
+  background: #f4d1a1;
+  color: #231a10;
+  font-weight: 700;
+}
+
+.aj-guest__nav .aj-guest__signin:hover {
+  background: #ffdfb0;
+  color: #1c120b;
+}
+
+.aj-guest__stage {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-block-size: 0;
+  min-inline-size: 0;
+}
+
+.aj-guest__welcome,
+.aj-guest__log {
+  flex: 1;
+  min-block-size: 0;
+  overflow: auto;
+  overscroll-behavior-block: contain;
+  scrollbar-color: #5a4d3c transparent;
+}
+
+.aj-guest__welcome {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: safe center;
+  gap: 13px;
+  padding: 22px 16px;
+  text-align: center;
+}
+
+.aj-guest__welcome img {
+  flex: none;
+  box-shadow: 0 0 40px #ce8d3f36;
+}
+
+.aj-guest__welcome h1 {
+  font-size: clamp(1.55rem, 4.6vw, 3rem);
+  line-height: 1.45;
+  font-weight: 700;
+}
+
+.aj-guest__welcome p,
+.aj-guest__note {
+  color: #c7bcae;
+  line-height: 1.65;
+}
+
+.aj-guest__suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  padding-block: 6px;
+}
+
+.aj-guest__suggestions button,
+.aj-guest__new {
+  display: inline-flex;
+  gap: 7px;
+  align-items: center;
+  min-block-size: 38px;
+  padding: 6px 12px;
+  border: 1px solid #564635;
+  border-radius: 22px;
+  color: #e8d7c1;
+  background: #201b16;
+  font-size: 0.8rem;
+}
+
+.aj-guest__suggestions button:hover,
+.aj-guest__new:hover {
+  background: #2e241a;
+}
+
+.aj-guest__suggestions svg,
+.aj-guest__new svg {
+  color: #e8b470;
+}
+
+.aj-guest__toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: none;
+  gap: 8px;
+  inline-size: min(100%, 800px);
+  margin-inline: auto;
+  padding: 10px clamp(14px, 3vw, 24px);
+}
+
+.aj-guest__toolbar h1 {
+  font-size: 0.9rem;
+}
+
+.aj-guest__turns,
+.aj-guest__dock {
+  inline-size: min(100%, 800px);
+  margin-inline: auto;
+  padding-inline: clamp(14px, 3vw, 24px);
+}
+
+.aj-guest__turns {
+  padding-block: 10px 24px;
+}
+
+.aj-guest__turn {
+  display: grid;
+  min-inline-size: 0;
+  gap: 18px;
+}
+
+.aj-guest__turn + .aj-guest__turn {
+  margin-block-start: 28px;
+}
+
+.aj-guest__question,
+.aj-guest__reply {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  line-height: 1.75;
+  font-size: 0.98rem;
+}
+
+.aj-guest__question {
+  justify-self: start;
+  max-inline-size: min(85%, 590px);
+  border: 1px solid #483c31;
+  border-radius: 20px 5px 20px 20px;
+  padding: 9px 15px;
+  background: #28221b;
+}
+
+.aj-guest__reply {
+  min-inline-size: 0;
+}
+
+.aj-guest__agent {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-block-end: 5px;
+  color: #edb675;
+  font-size: 0.81rem;
+  font-weight: 700;
+}
+
+.aj-guest__failure,
+.aj-guest__waiting {
+  color: #dfc9ad;
+}
+
+.aj-guest__dock {
+  flex: none;
+  padding-block: 5px max(10px, env(safe-area-inset-bottom));
+}
+
+.aj-guest__availability {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 4px 10px;
+  color: #dfc9ad;
+  font-size: 0.8rem;
+  margin-block-end: 8px;
+}
+
+.aj-guest__availability a,
+.aj-guest__retry {
+  color: #f3bf81;
+  font-size: 0.8rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.aj-guest__retry:disabled {
+  color: #a39583;
+}
+
+.aj-guest__composer {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 9px;
+  border: 1px solid #594532;
+  border-radius: 25px;
+  background: #221e19;
+}
+
+.aj-guest__composer:focus-within {
+  border-color: #dc9d56;
+}
+
+.aj-guest__composer textarea {
+  flex: 1;
+  min-inline-size: 0;
+  min-block-size: 42px;
+  max-block-size: 25dvh;
+  field-sizing: content;
+  padding: 8px 10px;
+  resize: none;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: #faf4eb;
+  font-size: 16px;
+  line-height: 1.55;
+}
+
+.aj-guest__composer textarea::placeholder {
+  color: #b5a99b;
+}
+
+.aj-guest__send {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 42px;
+  block-size: 42px;
+  border-radius: 50%;
+  background: #f1b96f;
+  color: #21170e;
+}
+
+.aj-guest__send:hover:not(:disabled) {
+  background: #ffd299;
+}
+
+.aj-guest__send:disabled {
+  background: #3b3229;
+  color: #af9e8b;
+}
+
+.aj-guest__note {
+  margin-block: 8px 0;
+  text-align: center;
+  font-size: 0.7rem;
+}
+
+@media (max-width: 360px) {
+  .aj-guest__header {
+    gap: 6px;
+    padding-inline: 9px;
+  }
+
+  .aj-guest__brand,
+  .aj-guest__nav {
+    gap: 6px;
+    font-size: 0.76rem;
+  }
+
+  .aj-guest__brand img {
+    inline-size: 29px;
+    block-size: 29px;
+  }
+
+  .aj-guest__badge {
+    padding-inline: 5px;
+  }
+
+  .aj-guest__nav .aj-guest__signin {
+    padding-inline: 9px;
+  }
+}
+
+@supports (height: 100dvh) {
+  .aj-guest {
+    height: 100dvh;
+  }
+}

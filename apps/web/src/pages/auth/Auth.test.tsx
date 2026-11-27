@@ -2,7 +2,7 @@
 import type { ReactNode } from "react";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
-import { MemoryRouter, useLocation } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { authClient } from "../../lib/auth/auth";
 import type { AuthCapabilities } from "../../lib/auth/auth-capabilities";
@@ -32,7 +32,6 @@ vi.mock("@rakazo/ui-web", () => ({
       {children}
     </button>
   ),
-  LogoAvatar: () => <svg aria-hidden="true" data-rakazo-logo="" />,
   Input: (props: React.ComponentProps<"input">) => <input {...props} />,
   InputOTP: ({
     maxLength,
@@ -73,6 +72,7 @@ vi.mock("../../lib/auth/auth", () => ({
       emailOtp: vi.fn(),
       passkey: vi.fn(async () => ({ data: {}, error: null })),
     },
+    signUp: { email: vi.fn() },
     emailOtp: { sendVerificationOtp: vi.fn() },
   },
 }));
@@ -113,7 +113,12 @@ async function render(mode: "in" | "up" | "forgot" = "in", entry = "/") {
   );
 }
 function LocationProbe() {
-  return <span data-testid="location">{useLocation().pathname}</span>;
+  const { pathname, search } = useLocation();
+  return (
+    <span data-testid="location" data-search={search}>
+      {pathname}
+    </span>
+  );
 }
 async function enter(input: Element | null, value: string) {
   await act(async () => {
@@ -174,7 +179,7 @@ it.each(["in", "up"] as const)("offers providers before the email form on %s", a
   expect(provider.className).toContain("w-full");
   expect(emailChoice.dataset.variant).toBe("outline");
   expect(emailChoice.className).toContain("w-full");
-  expect(host.querySelector("[data-rakazo-logo]")).not.toBeNull();
+  expect(host.querySelector('img[alt="Al jwharah"]')).not.toBeNull();
   expect(
     provider.compareDocumentPosition(emailChoice) & Node.DOCUMENT_POSITION_FOLLOWING,
   ).toBeTruthy();
@@ -211,7 +216,7 @@ it("shows a configured provider beside the password form and hides the rest", as
   expect(emailChoice.dataset.variant).toBe("outline");
   expect(emailChoice.className).toContain("w-full");
   expect(host.textContent).toContain("Welcome back");
-  expect(host.querySelector("[data-rakazo-logo]")).not.toBeNull();
+  expect(host.querySelector('img[alt="Al jwharah"]')).not.toBeNull();
   await act(async () => google.click());
   expect(authClient.signIn.social).toHaveBeenCalledWith(
     expect.objectContaining({ provider: "google" }),
@@ -390,6 +395,70 @@ it("signs in with an emailed code when the password is blank", async () => {
   // The session refetch moves a signed-in user on; until then the form stays busy.
   expect(clearSpaceSelection).toHaveBeenCalled();
   expect(button("Working…").disabled).toBe(true);
+});
+
+it("routes a private sign-up link to sign-in without losing the invite", async () => {
+  vi.mocked(fetchAuthCapabilities).mockResolvedValue({
+    ...codeCapabilities,
+    emailCode: false,
+    registrationOpen: false,
+  });
+  await act(async () =>
+    root.render(
+      <MemoryRouter initialEntries={["/sign-up?next=%2Finvite%2Ftoken-1"]}>
+        <Routes>
+          <Route path="/sign-up" element={<AuthPage key="up" mode="up" />} />
+          <Route path="/sign-in" element={<AuthPage key="in" mode="in" />} />
+        </Routes>
+        <LocationProbe />
+      </MemoryRouter>,
+    ),
+  );
+  expect(host.querySelector("[data-testid=location]")?.textContent).toBe("/sign-in");
+  expect(host.querySelector("[data-testid=location]")?.getAttribute("data-search")).toBe(
+    "?next=%2Finvite%2Ftoken-1",
+  );
+  expect(host.textContent).toContain("New account registration is closed.");
+  expect(host.querySelector('a[href^="/sign-up"]')).toBeNull();
+  expect(host.querySelector('input[name="email"]')).not.toBeNull();
+  expect(host.querySelector('input[autocomplete="current-password"]')).not.toBeNull();
+  expect(button("Continue with Google")).toBeUndefined();
+  expect(button("Continue with Apple")).toBeUndefined();
+});
+
+it("offers sign-up when enabled and keeps the invite through email verification", async () => {
+  vi.mocked(fetchAuthCapabilities).mockResolvedValue({
+    ...codeCapabilities,
+    emailCode: false,
+    registrationOpen: true,
+  });
+  vi.mocked(authClient.signUp.email).mockResolvedValue({
+    data: { token: null },
+    error: null,
+  } as never);
+  await render("in", "/sign-in?next=%2Finvite%2Ftoken-1");
+  expect(host.querySelector('a[href^="/sign-up"]')?.getAttribute("href")).toBe(
+    "/sign-up?next=%2Finvite%2Ftoken-1",
+  );
+  await render("up", "/sign-up?next=%2Finvite%2Ftoken-1");
+  expect(host.querySelector('a[href^="/sign-in"]')?.getAttribute("href")).toBe(
+    "/sign-in?next=%2Finvite%2Ftoken-1",
+  );
+  await enter(host.querySelector('input[name="name"]'), "Ada");
+  await enter(host.querySelector('input[name="email"]'), "ada@example.com");
+  await enter(host.querySelector('input[name="password"]'), "test-password");
+  await submit();
+  expect(authClient.signUp.email).toHaveBeenCalledWith({
+    name: "Ada",
+    email: "ada@example.com",
+    password: "test-password",
+  });
+  expect(host.querySelector("h1")?.textContent).toBe("Check your email");
+  expect(host.querySelector('[role="status"]')?.textContent).toContain("verification link");
+  expect(host.querySelector('a[href^="/sign-in"]')?.getAttribute("href")).toBe(
+    "/sign-in?next=%2Finvite%2Ftoken-1",
+  );
+  expect(clearSpaceSelection).not.toHaveBeenCalled();
 });
 
 it("keeps an invite as the destination when switching to sign-in", async () => {
