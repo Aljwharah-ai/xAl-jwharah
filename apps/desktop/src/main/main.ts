@@ -568,7 +568,8 @@ const deepLinks = hasSingleInstanceLock
 if (!hasSingleInstanceLock) app.quit();
 app.whenReady().then(async () => {
   if (!hasSingleInstanceLock) return;
-  if (app.isPackaged) app.setAsDefaultProtocolClient(DEEP_LINK_SCHEME);
+  // The Windows Store package declares its protocol in AppxManifest.xml.
+  if (app.isPackaged && !process.windowsStore) app.setAsDefaultProtocolClient(DEEP_LINK_SCHEME);
   installSessionPermissions(session.defaultSession, permissionTarget);
   const userDataDir = app.getPath("userData");
   startDesktopLocale(

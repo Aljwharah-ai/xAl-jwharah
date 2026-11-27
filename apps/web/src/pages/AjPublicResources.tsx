@@ -197,7 +197,7 @@ export function AjInAppHelp({ language }: { language: Language }) {
       <h2 id="aj-help-title">{ar ? "المساعدة والتواصل" : "Help and contact"}</h2>
       <a
         className="aj-resources__whatsapp"
-        href={`${AJ_SITE}/#aj-guides`}
+        href={`${AJ_SITE}/about#aj-guides`}
         target="_blank"
         rel="noreferrer"
       >

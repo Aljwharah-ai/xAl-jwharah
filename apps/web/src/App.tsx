@@ -111,22 +111,33 @@ const linkFavicons: LinkFavicons = {
 };
 
 export function App() {
-  const { pathname, search } = useLocation();
-  // A public landing cannot depend on the API/session being reachable.
-  // Keep the desktop shell and any legacy sign-in redirect on the existing app path.
-  const launchHost = ["aljwharah.ai", "www.aljwharah.ai"].includes(window.location.hostname);
-  const launchEnabled = launchHost || import.meta.env.VITE_AJ_PUBLIC_LANDING === "true";
-  const showLanding =
-    launchEnabled &&
-    pathname === "/" &&
-    !desktopBridge() &&
-    !new URLSearchParams(search).has("next");
+  const { pathname, search, hash } = useLocation();
+  const ajHost = ["aljwharah.ai", "www.aljwharah.ai"].includes(window.location.hostname);
+  const ajWeb = (ajHost || import.meta.env.VITE_AJ_PUBLIC_LANDING === "true") && !desktopBridge();
+  const params = new URLSearchParams(search);
+  const next = signInNext(params.get("next"));
+  const legacyAbout =
+    !params.has("next") &&
+    (/^#aj-[a-z0-9-]+$/.test(hash) || params.get("lang") === "ar" || params.get("lang") === "en");
+  const showAbout = ajWeb && /^\/about\/?$/.test(pathname);
+  const enterAj = ajWeb && pathname === "/";
   const loadRemoteImages = remoteImagesPreference.use();
   return (
     <RemoteImagesContext.Provider value={loadRemoteImages}>
       <LinkFaviconsContext.Provider value={linkFavicons}>
         <ErrorBoundary fallback={<AppFailed />}>
-          {showLanding ? (
+          {enterAj ? (
+            <Navigate
+              replace
+              to={
+                next
+                  ? `/sign-in?next=${encodeURIComponent(next)}`
+                  : legacyAbout
+                    ? { pathname: "/about", search, hash }
+                    : "/app"
+              }
+            />
+          ) : showAbout ? (
             <Suspense fallback={<PageLoading />}>
               <JwharahLanding />
             </Suspense>

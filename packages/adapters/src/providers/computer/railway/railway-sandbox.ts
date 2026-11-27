@@ -69,6 +69,7 @@ const MAX_IDLE_TIMEOUT_MINUTES = 120;
 export interface RailwaySandboxOptions {
   token: string;
   environmentId: string;
+  authType?: ConnectOptions["authType"];
   maxWorkspaceFileBytes?: string;
   region?: string;
   unreferencedMachines?: UnreferencedMachineRecords;
@@ -112,6 +113,7 @@ export class RailwaySandboxProvider extends LinuxDesktopSandbox implements Sandb
   private readonly machines: UnreferencedMachineRecords | undefined;
 
   constructor({
+    authType,
     maxWorkspaceFileBytes,
     region,
     unreferencedMachines,
@@ -130,6 +132,7 @@ export class RailwaySandboxProvider extends LinuxDesktopSandbox implements Sandb
     // Node's native WebSocket can recurse when the SDK closes a failed handshake.
     this.options = {
       ...options,
+      ...(authType && { authType }),
       endpoint: RAILWAY_API,
       tcpProxyWsEndpoint: "wss://ssh.railway.com:2226/ws/exec",
       verbose: false,

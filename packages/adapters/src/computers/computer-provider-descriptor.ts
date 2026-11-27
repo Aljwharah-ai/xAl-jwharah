@@ -28,6 +28,7 @@ export interface SandboxProviderOptions {
   createosShape?: string;
   createosRootfs?: string;
   railwayApiToken?: string;
+  railwaySandboxAuthType?: "bearer" | "project-token";
   railwayEnvironmentId?: string;
   railwayMaxWorkspaceFileBytes?: string;
   railwaySandboxRegion?: string;

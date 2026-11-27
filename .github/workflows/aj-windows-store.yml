@@ -1,0 +1,118 @@
+name: Aj Windows Store package
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Validate packaging only or retain an unsigned Partner Center candidate"
+        type: choice
+        required: true
+        default: dry-run
+        options: [dry-run, store-candidate]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aj-windows-store-${{ inputs.mode }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.repository == 'Aljwharah-ai/xAl-jwharah' && github.ref == 'refs/heads/main'
+    runs-on: windows-2025
+    timeout-minutes: 45
+    env:
+      BUILD_MODE: ${{ inputs.mode }}
+      AJ_STORE_IDENTITY: ${{ vars.AJ_STORE_IDENTITY }}
+      AJ_STORE_PUBLISHER: ${{ vars.AJ_STORE_PUBLISHER }}
+      AJ_STORE_PUBLISHER_DISPLAY_NAME: ${{ vars.AJ_STORE_PUBLISHER_DISPLAY_NAME }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+      - name: Check Store configuration
+        shell: pwsh
+        run: |
+          node --test apps/desktop/scripts/package-aj-store.test.mjs
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          node --input-type=module -e 'import {storeIdentity} from "./apps/desktop/scripts/package-aj-store.mjs"; storeIdentity(process.env.BUILD_MODE, process.env);'
+      - run: pnpm install --frozen-lockfile
+      - name: Generate the database client
+        run: pnpm db:generate
+        env:
+          DATABASE_URL: postgres://rakazo:rakazo@127.0.0.1:5433/rakazo
+      - name: Build renderer
+        run: pnpm --filter @rakazo/web build
+        env:
+          RAKAZO_ALLOW_DEV_SECRETS: "1"
+      - name: Build desktop client
+        run: pnpm --filter @rakazo/desktop build
+      - name: Build unsigned x64 AppX
+        shell: pwsh
+        run: node apps/desktop/scripts/package-aj-store.mjs $env:BUILD_MODE
+      - name: Verify package identity, capability and payload
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $dryRun = $env:BUILD_MODE -eq "dry-run"
+          $file = if ($dryRun) { "Al-jwharah-STORE-QA-x64.appx" } else { "Al-jwharah-Store-x64.appx" }
+          $package = Get-Item "apps/desktop/out-store/$file"
+          $stage = Join-Path $env:RUNNER_TEMP "aj-windows-store"
+          New-Item -ItemType Directory $stage | Out-Null
+          $archive = [System.IO.Compression.ZipFile]::OpenRead($package.FullName)
+          try {
+            $manifestPath = Join-Path $stage "AppxManifest.xml"
+            $manifestEntry = $archive.GetEntry("AppxManifest.xml")
+            if (!$manifestEntry) { throw "AppX manifest missing." }
+            [System.IO.Compression.ZipFileExtensions]::ExtractToFile($manifestEntry, $manifestPath)
+            [xml]$manifest = Get-Content -Raw $manifestPath
+            $identity = $manifest.Package.Identity
+            $expectedName = if ($dryRun) { "Aljwharah.Qa" } else { $env:AJ_STORE_IDENTITY }
+            $expectedPublisher = if ($dryRun) { "CN=Al jwharah AppX QA" } else { $env:AJ_STORE_PUBLISHER }
+            $expectedDisplayName = if ($dryRun) { "Al jwharah QA" } else { $env:AJ_STORE_PUBLISHER_DISPLAY_NAME }
+            if ($identity.Name -cne $expectedName -or $identity.Publisher -cne $expectedPublisher -or
+                $manifest.Package.Properties.PublisherDisplayName -cne $expectedDisplayName -or
+                $identity.ProcessorArchitecture -ne "x64" -or $identity.Version -notmatch "^\d+\.\d+\.\d+\.0$") {
+              throw "Wrong package identity, processor architecture or version."
+            }
+            $application = $manifest.Package.Applications.Application
+            if ($application.Id -ne "Aj.Desktop" -or $application.Executable -ne "app\Al jwharah.exe" -or
+                $application.EntryPoint -ne "Windows.FullTrustApplication") {
+              throw "Wrong desktop entry point."
+            }
+            $capabilities = @($manifest.Package.Capabilities.ChildNodes | ForEach-Object { $_.GetAttribute("Name") })
+            foreach ($name in @("runFullTrust", "internetClient", "microphone")) {
+              if ($capabilities -notcontains $name) { throw "Missing capability: $name." }
+            }
+            $protocol = $application.SelectSingleNode("*[local-name()='Extensions']/*[local-name()='Extension' and @Category='windows.protocol']/*[local-name()='Protocol' and @Name='rakazo']")
+            if (!$protocol) { throw "Desktop deep links are not registered in the manifest." }
+            foreach ($entry in @("AppxBlockMap.xml", "app/Al jwharah.exe", "app/resources/app.asar",
+                                 "app/resources/web/index.html", "assets/StoreLogo.png",
+                                 "assets/Square44x44Logo.png", "assets/Square150x150Logo.png",
+                                 "assets/Wide310x150Logo.png")) {
+              if (!$archive.GetEntry($entry)) { throw "Missing package entry: $entry." }
+            }
+            foreach ($entry in @("AppxSignature.p7x", "app/resources/app-update.yml")) {
+              if ($archive.GetEntry($entry)) { throw "Unexpected signing or non-Store update metadata: $entry." }
+            }
+          } finally {
+            $archive.Dispose()
+          }
+
+          $sha256 = (Get-FileHash -Algorithm SHA256 -LiteralPath $package.FullName).Hash.ToLowerInvariant()
+          Set-Content -Encoding ascii (Join-Path $stage "SHA256SUMS") "$sha256  $file"
+          Set-Content -Encoding ascii (Join-Path $stage "SOURCE-COMMIT") $env:GITHUB_SHA
+          if (!$dryRun) { Copy-Item $package.FullName $stage }
+      - name: Retain validation results (no Store submission)
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: aj-windows-store-${{ inputs.mode }}-${{ github.sha }}
+          path: ${{ runner.temp }}/aj-windows-store
+          if-no-files-found: error
+          retention-days: 7

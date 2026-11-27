@@ -15,6 +15,14 @@ export const railwayComputer: ComputerProviderDefinition = {
   },
   env: {
     railwayApiToken: { name: "RAILWAY_API_TOKEN", read: raw, required: true },
+    railwaySandboxAuthType: {
+      name: "RAILWAY_SANDBOX_AUTH_TYPE",
+      read(value) {
+        if (!value || value === "bearer") return undefined;
+        if (value === "project-token") return value;
+        throw new Error("Invalid Railway sandbox authentication type");
+      },
+    },
     railwayEnvironmentId: { name: "RAILWAY_ENVIRONMENT_ID", read: raw, required: true },
     railwayMaxWorkspaceFileBytes: { name: "RAILWAY_MAX_WORKSPACE_FILE_BYTES", read: raw },
     railwaySandboxRegion: { name: "RAILWAY_SANDBOX_REGION" },
@@ -37,6 +45,7 @@ export const railwayComputer: ComputerProviderDefinition = {
     return new RailwaySandboxProvider({
       token: opts.railwayApiToken!,
       environmentId: opts.railwayEnvironmentId!,
+      authType: opts.railwaySandboxAuthType,
       maxWorkspaceFileBytes: opts.railwayMaxWorkspaceFileBytes,
       region: opts.railwaySandboxRegion,
       unreferencedMachines: opts.unreferencedMachines,

@@ -1,5 +1,6 @@
 import { ArrowDownToLine, ArrowRight, ArrowUpRight, Globe, Network, Terminal } from "lucide-react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useEffect } from "react";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { AjPublicResources } from "./AjPublicResources";
 import "./jwharah-landing.css";
 import "./jwharah-motion.css";
@@ -99,6 +100,13 @@ const CINEMATIC_ART = "/launch/aj-shaheen-hero.webp";
 
 export function JwharahLanding() {
   const [params] = useSearchParams();
+  const { hash } = useLocation();
+  // A direct link can arrive before this lazy page has rendered its anchor.
+  useEffect(() => {
+    if (/^#aj-[a-z0-9-]+$/.test(hash)) {
+      document.getElementById(hash.slice(1))?.scrollIntoView?.();
+    }
+  }, [hash]);
   const english = params.get("lang") === "en";
   const copy = COPY[english ? "en" : "ar"];
   const alternate = new URLSearchParams(params);
@@ -122,7 +130,7 @@ export function JwharahLanding() {
           </a>
           <Link
             className="aj-launch__switch"
-            to={{ search: alternate.toString() }}
+            to={{ search: alternate.toString(), hash }}
             lang={english ? "ar" : "en"}
             hrefLang={english ? "ar" : "en"}
           >

@@ -3,7 +3,7 @@ import { flush } from "@rakazo/core/test-async";
 import type { ReactNode } from "react";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, useLocation } from "react-router-dom";
 import { expect, it, vi } from "vitest";
 
 interface SessionState {
@@ -248,33 +248,85 @@ it("tells the call session who is signed in, without counting an unreachable loo
   }
 });
 
-it("shows the launch page before probing a session and links to real sign-in", async () => {
+function RouteLocation() {
+  const { pathname, search, hash } = useLocation();
+  return <span data-location={pathname + search + hash} />;
+}
+
+async function verifyAjEntry(
+  entry: string,
+  session: SessionState,
+  verify: (container: HTMLDivElement) => void,
+) {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.stubEnv("VITE_AJ_PUBLIC_LANDING", "true");
-  capability.session = { isPending: false, data: null, error: { status: 503 } };
+  capability.session = session;
   const container = document.createElement("div");
   const root = createRoot(container);
   try {
     await act(async () => {
       root.render(
-        <MemoryRouter initialEntries={["/"]}>
+        <MemoryRouter initialEntries={[entry]}>
+          <RouteLocation />
           <App />
         </MemoryRouter>,
       );
       await flush();
     });
-    await act(async () => {
-      await vi.waitFor(() => expect(container.querySelector(".aj-launch")).not.toBeNull());
+    await vi.waitFor(async () => {
+      await act(async () => flush());
+      verify(container);
     });
-    expect(container.querySelector(".aj-launch")?.getAttribute("dir")).toBe("rtl");
-    expect(container.querySelector("h1")?.textContent).toContain("إلى نتيجة.");
-    expect(container.querySelector("a[href='/sign-in?next=%2Fapp']")).not.toBeNull();
-    expect(container.querySelector("a[href='/?lang=en']")).not.toBeNull();
-    expect(container.querySelector("[data-rakazo-app-state]")).toBeNull();
   } finally {
     await act(async () => root.unmount());
     capability.session = null;
     vi.unstubAllEnvs();
     vi.unstubAllGlobals();
   }
+}
+
+it("opens the actual shell from the branded root for a signed-in visitor", async () => {
+  await verifyAjEntry("/", signedIn, (container) => {
+    expect(container.querySelector('[data-location="/app"]')).not.toBeNull();
+    expect(container.textContent).toContain("Shell");
+    expect(container.querySelector(".aj-launch")).toBeNull();
+  });
+});
+
+it.each([
+  ["/", "/app"],
+  ["/?next=%2Fapp%3Fimport", "/app?import"],
+  ["/?next=https%3A%2F%2Fexample.com", "/app"],
+])("uses real sign-in with a safe next destination for %s", async (entry, next) => {
+  await verifyAjEntry(entry, { isPending: false, data: null, error: null }, (container) => {
+    expect(container.querySelector("[data-location]")?.getAttribute("data-location")).toBe(
+      `/sign-in?next=${encodeURIComponent(next)}`,
+    );
+    expect(container.textContent).toContain("Auth in");
+    expect(container.querySelector(".aj-launch")).toBeNull();
+  });
+});
+
+it.each([
+  ["/about", "/about"],
+  ["/?lang=en#aj-guides", "/about?lang=en#aj-guides"],
+  ["/#aj-contact", "/about#aj-contact"],
+])("keeps public resources reachable without the session API at %s", async (entry, location) => {
+  await verifyAjEntry(
+    entry,
+    { isPending: false, data: null, error: { status: 503 } },
+    (container) => {
+      const english = location.includes("lang=en");
+      expect(container.querySelector("[data-location]")?.getAttribute("data-location")).toBe(
+        location,
+      );
+      expect(container.querySelector(".aj-launch")?.getAttribute("dir")).toBe(
+        english ? "ltr" : "rtl",
+      );
+      expect(container.querySelector("a[href='/sign-in?next=%2Fapp']")).not.toBeNull();
+      expect(container.querySelector("#aj-contact")).not.toBeNull();
+      expect(container.querySelector("#aj-guides")).not.toBeNull();
+      expect(container.querySelector("[data-rakazo-app-state]")).toBeNull();
+    },
+  );
 });

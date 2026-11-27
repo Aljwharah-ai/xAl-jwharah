@@ -634,6 +634,22 @@ beforeEach(() => {
 });
 
 describe("Railway computers", () => {
+  it("passes project-token mode and the dedicated environment to both SDK entry points", async () => {
+    const isolated = new RailwaySandboxProvider({
+      token: "test-project-token",
+      environmentId: "isolated-environment",
+      authType: "project-token",
+    });
+    const expected = expect.objectContaining({
+      environmentId: "isolated-environment",
+      authType: "project-token",
+    });
+    await isolated.provision({ botId: "bot", homePath: "/unused" }, ctx);
+    expect(Sandbox.create).toHaveBeenCalledWith(expected);
+    await isolated.keepAlive(computer);
+    expect(vi.mocked(Sandbox.connect).mock.calls.at(-1)?.[1]).toEqual(expected);
+  });
+
   it("pins endpoints, disables SDK logging, and keeps the token outside sandbox env", async () => {
     const ref = await provider.provision({ botId: "bot", homePath: "/unused" }, ctx);
     expect(Sandbox.create).toHaveBeenCalledWith(
