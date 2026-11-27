@@ -54,8 +54,10 @@ describe("bot template translations", () => {
 
   it("translates the server's English for every template", () => {
     const ids = new Set(catalog("en").map((entry) => entry.id));
-    const missing = BOT_TEMPLATES.flatMap((template) =>
-      [template.name, template.summary, template.sample].filter((text) => !ids.has(text)),
+    // Aj's branded Arabic template intentionally uses its server copy in every locale.
+    const missing = BOT_TEMPLATES.filter(({ id }) => id !== "aj-coding-engineer").flatMap(
+      (template) =>
+        [template.name, template.summary, template.sample].filter((text) => !ids.has(text)),
     );
     expect(missing).toEqual([]);
   });

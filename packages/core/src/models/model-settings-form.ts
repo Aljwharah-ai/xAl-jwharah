@@ -6,6 +6,7 @@ import type {
 } from "@rakazo/contracts";
 import {
   canonicalPiProviderId,
+  compatibleModelDisplayLabel,
   DEFAULT_MODEL_CONTEXT_WINDOW,
   DEFAULT_MODEL_MAX_TOKENS,
   DEFAULT_THINKING_LEVEL,
@@ -90,6 +91,7 @@ export type ConnectionModel = { id: string; label: string; settings?: ModelSetti
 type ListedCredential = Pick<
   ModelCredential,
   | "id"
+  | "baseUrl"
   | "provider"
   | "modelId"
   | "enabledModelIds"
@@ -106,7 +108,11 @@ type ListedEntry = Pick<
 function servedModels(credential: ListedCredential, catalog: readonly ListedEntry[]) {
   return credential.provider === OPENAI_COMPATIBLE_PROVIDER_ID
     ? (credential.enabledModelIds ?? (credential.modelId ? [credential.modelId] : [])).map(
-        (id) => ({ id, label: id, entry: undefined }),
+        (id) => ({
+          id,
+          label: compatibleModelDisplayLabel(credential.baseUrl, id),
+          entry: undefined,
+        }),
       )
     : catalog
         .filter(

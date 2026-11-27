@@ -5,6 +5,7 @@ import { useCompatibleModelDiscovery } from "@rakazo/chat-ui/model-discovery";
 import type { ModelApiProtocol, ModelHeaderRow, ThinkingLevel } from "@rakazo/contracts";
 import {
   compatibleEndpointPresets,
+  compatibleModelDisplayLabel,
   matchCompatibleEndpointPreset,
   modelConnectionNames,
   modelRoutingDirty,
@@ -315,7 +316,7 @@ export default function ModelConnection() {
     probeModels,
   );
   const search = useListSearch(compatibleRows, {
-    text: (id) => id,
+    text: (id) => `${id} ${compatibleModelDisplayLabel(baseUrl, id)}`,
     id: (id) => id,
     selectedIds: [modelId, ...enabledModelIds],
   });

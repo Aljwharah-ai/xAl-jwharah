@@ -11,6 +11,7 @@ import { builtinModels } from "@earendil-works/pi-ai/providers/all";
 import {
   ConnectionSetupError,
   ModelConnectInputSchema,
+  NVIDIA_NIM_BASE_URL,
   OPENAI_COMPATIBLE_PROVIDER_ID,
 } from "@rakazo/contracts";
 import { deferred } from "@rakazo/core/test-async";
@@ -1276,6 +1277,20 @@ describe("built-in public compatible host", () => {
       ),
     ).resolves.toEqual(["chat-model", "untagged-model"]);
     expect(String(transport.mock.calls[0]?.[0])).toBe("https://api.deepinfra.com/v1/me");
+  });
+
+  it("discovers Nvidia models from its HTTPS catalog, without guessing availability", async () => {
+    const coding = "poolside/laguna-xs-2.1";
+    const transport = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      expect(String(input)).toBe(`${NVIDIA_NIM_BASE_URL}/models`);
+      expect(init?.redirect).toBe("error");
+      expect(new Headers(init?.headers).get("authorization")).toBe("Bearer fake-key");
+      return Response.json({ data: [{ id: "other-model" }, { id: coding }, { id: coding }] });
+    });
+    await expect(
+      probeOpenAiCompatibleModels({ baseUrl: NVIDIA_NIM_BASE_URL, apiKey: "fake-key" }, transport),
+    ).resolves.toEqual([coding, "other-model"]);
+    expect(transport).toHaveBeenCalledOnce();
   });
   it("does not verify unrelated compatible servers and rejects missing keys", async () => {
     const transport = vi.fn();

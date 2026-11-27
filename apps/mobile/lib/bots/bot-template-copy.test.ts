@@ -21,6 +21,12 @@ describe("botTemplateCopy", () => {
     resetI18nForTests("de");
     for (const template of BOT_TEMPLATES) {
       const copy = botTemplateCopy(template);
+      if (template.id === "aj-coding-engineer") {
+        // The Aj brand template is authored in Arabic, not translated from upstream English.
+        expect(copy.name).toBe("مهندس الجوهرة");
+        expect(copy.summary).toBe(template.summary);
+        continue;
+      }
       expect(copy.summary).not.toBe(template.summary);
       expect(copy.sample).not.toBe(template.sample);
     }

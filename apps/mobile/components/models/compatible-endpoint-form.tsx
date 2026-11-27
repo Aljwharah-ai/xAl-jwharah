@@ -1,6 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
 import type { useListSearch } from "@rakazo/chat-ui/hooks";
 import type { ModelApiProtocol, ModelHeaderRow } from "@rakazo/contracts";
+import { compatibleModelDisplayLabel, NVIDIA_NIM_BASE_URL } from "@rakazo/contracts";
 import { isUnlistedCompatibleModel, toggleEnabledModelId } from "@rakazo/core";
 import type { Dispatch, ReactNode, SetStateAction } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
@@ -73,6 +74,7 @@ export function CompatibleEndpointForm({
 }: CompatibleEndpointFormProps) {
   const styles = useThemedStyles(createModelsStyles);
   const { t } = useLingui();
+  const labelFor = (id: string) => compatibleModelDisplayLabel(baseUrl, id);
   const protocolChoices: { key: ModelApiProtocol; label: string }[] = [
     { key: "chat-completions", label: t`Chat Completions` },
     { key: "responses", label: t`Responses` },
@@ -99,13 +101,18 @@ export function CompatibleEndpointForm({
         </>
       )}
       {keyField}
+      {baseUrl === NVIDIA_NIM_BASE_URL ? (
+        <Text style={styles.secondary}>
+          {t`NVIDIA API trial keys are for internal testing, not public production use.`}
+        </Text>
+      ) : null}
       {compatibleRows.length ? (
         <DisclosureRow label={t`Model`} expanded={showModelPicker} onPress={onToggleModelPicker} />
       ) : (
         <Text style={[styles.sectionTitle, { marginTop: 12 }]}>{t`Model`}</Text>
       )}
       {compatibleRows.includes(modelId) && !showModelPicker ? (
-        <Text style={styles.secondary}>{modelId}</Text>
+        <Text style={styles.secondary}>{labelFor(modelId)}</Text>
       ) : null}
       {showModelPicker && search.showSearch ? (
         <ListSearchInput query={search.query} setQuery={search.setQuery} />
@@ -130,11 +137,11 @@ export function CompatibleEndpointForm({
                   pressed && styles.pressed,
                 ]}
               >
-                <Text style={styles.modelLabel}>{entry}</Text>
+                <Text style={styles.modelLabel}>{labelFor(entry)}</Text>
                 {entry === modelId ? <Checkmark /> : null}
               </Pressable>
               <NativeSwitch
-                accessibilityLabel={entry}
+                accessibilityLabel={labelFor(entry)}
                 value={entry === modelId || enabledModelIds.includes(entry)}
                 onValueChange={(value) =>
                   setEnabledModelIds((current) => toggleEnabledModelId(current, entry, value))

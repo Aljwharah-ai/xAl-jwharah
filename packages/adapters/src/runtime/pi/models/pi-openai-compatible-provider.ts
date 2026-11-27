@@ -23,6 +23,8 @@ import {
   isLinkLocalAddress,
   isNonPublicAddress,
   MODEL_KEY_REJECTED_ERROR,
+  NVIDIA_NIM_BASE_URL,
+  orderNvidiaModelIds,
   parseModelHeaders,
 } from "@rakazo/contracts";
 import type { Dispatcher } from "undici";
@@ -757,7 +759,9 @@ async function listOpenAiCompatibleModels(
         throw new ConnectionSetupError("Model server returned too many or overly long model ids");
       }
       ids.push(...pageIds);
-      if (input.apiProtocol !== "anthropic-messages" || body.has_more !== true) return ids;
+      if (input.apiProtocol !== "anthropic-messages" || body.has_more !== true) {
+        return baseUrl.href === NVIDIA_NIM_BASE_URL ? orderNvidiaModelIds(ids) : ids;
+      }
       const cursor = typeof body.last_id === "string" ? body.last_id : "";
       if (
         !cursor.trim() ||

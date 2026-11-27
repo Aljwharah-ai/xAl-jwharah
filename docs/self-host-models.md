@@ -321,10 +321,22 @@ switched to it, and its runs fail with a clear error. An unset or empty list mea
 exactly the behavior without it.
 
 Hosted OpenAI-compatible presets include Ollama Cloud (`ollama-cloud`), Concentrate AI
-(`concentrate`) and DeepInfra (`deepinfra`). Choose one in **Settings → Models**, enter its API key, and select
+(`concentrate`), DeepInfra (`deepinfra`) and NVIDIA NIM (`nvidia-nim`). Choose one in **Settings → Models**, enter its API key, and select
 a model. Rakazo loads the list automatically. Their HTTPS hosts remain available with `RAKAZO_OPENAI_COMPAT_ALLOW_PUBLIC=0`.
 If you set a provider allowlist, include `openai-compatible` and the ids of the presets you
 want to keep. Leaving out a preset id hides it and removes its host exemption.
+
+### NVIDIA NIM in Al jwharah
+
+Choose **NVIDIA NIM** in the model settings and enter the key there, not in chat, logs, or source.
+Al jwharah lists the models discovered from NVIDIA's HTTPS endpoint with that key. Known coding
+models are shown first with Aj names and recognizable model names; their provider IDs are never
+renamed. The list is not proof that chat generation, vision, or tool calls work for that model.
+Open Agent templates and select **مهندس الجوهرة** to apply a reviewed coding instruction profile,
+then choose a connected model. Start with a small test using synthetic data, with no paid fallback.
+For many-model testing, enable only the models intended for that test; no model is automatically
+enabled just because it has an alias. NVIDIA's [API trial terms](https://assets.ngc.nvidia.com/products/api-catalog/legal/NVIDIA%20API%20Trial%20Terms%20of%20Service.pdf)
+limit trial endpoints to private internal testing; do not use a trial token for public production.
 
 ## Thinking
 

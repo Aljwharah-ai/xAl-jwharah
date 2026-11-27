@@ -1,14 +1,28 @@
 import { describe, expect, it } from "vitest";
 import {
   compatibleEndpointPresets,
+  compatibleModelDisplayLabel,
   matchCompatibleEndpointPreset,
+  NVIDIA_NIM_BASE_URL,
   normalizeOpenAiCompatibleBaseUrl,
   openAiCompatibleConnectReady,
+  orderNvidiaModelIds,
   savedCompatibleEndpointMatches,
 } from "./openai-compatible-ui.js";
 
 const PRESET_BASE_URL = "https://hosted.example.test/v1";
 const presets = [{ name: "Hosted", baseUrl: PRESET_BASE_URL }];
+
+it("adds a display alias without changing official Nvidia IDs or renaming other providers", () => {
+  const id = "poolside/laguna-xs-2.1";
+  expect(compatibleModelDisplayLabel(NVIDIA_NIM_BASE_URL, id)).toBe(
+    "صقر الطرفية · Poolside Laguna XS 2.1",
+  );
+  expect(compatibleModelDisplayLabel(PRESET_BASE_URL, id)).toBe(id);
+  expect(compatibleModelDisplayLabel(NVIDIA_NIM_BASE_URL, "unknown/id")).toBe("unknown/id");
+  expect(orderNvidiaModelIds(["unknown/id", id, id])).toEqual([id, "unknown/id"]);
+  expect(orderNvidiaModelIds(["unknown/id"])).toEqual(["unknown/id"]);
+});
 
 describe("openAiCompatibleConnectReady", () => {
   it("allows a new connection with base URL and explicit model id", () => {

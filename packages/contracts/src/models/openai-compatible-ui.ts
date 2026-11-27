@@ -1,6 +1,33 @@
 import { ConnectionSetupError } from "../integrations/connection-setup-error.js";
 import type { CompatibleEndpointPreset, ModelCatalogEntry } from "./model-connections.js";
 
+export const NVIDIA_NIM_BASE_URL = "https://integrate.api.nvidia.com/v1";
+
+const NVIDIA_CODING_LABELS = new Map([
+  ["nvidia/nemotron-3.5-super-vl-120b-a12b", "مهندس الجوهرة · Nemotron 3.5 Super VL"],
+  ["minimaxai/minimax-m3.1-flash", "برق الجوهرة · MiniMax M3.1 Flash"],
+  ["poolside/laguna-xs-2.1", "صقر الطرفية · Poolside Laguna XS 2.1"],
+  ["nvidia/nemotron-3-ultra-550b-a55b", "معماري الجوهرة · Nemotron 3 Ultra"],
+  ["z-ai/glm-5.3-flash", "طيف الجوهرة · GLM 5.3 Flash"],
+  ["z-ai/glm-5.3", "مدقق الجوهرة · GLM 5.3"],
+  ["mistralai/mistral-large-4-1t-a52b", "مراجع الجوهرة · Mistral Large 4"],
+  ["nvidia/nemotron-3.5-lightning-30b-a3b", "ومض الجوهرة · Nemotron 3.5 Lightning"],
+  ["stepfun-ai/step-5-preview", "رؤية الجوهرة · Step 5 Preview"],
+  ["nvidia/nemotron-3.5-bolt-e4b", "سهم الجوهرة · Nemotron 3.5 Bolt"],
+]);
+
+export function compatibleModelDisplayLabel(baseUrl: string | undefined, modelId: string): string {
+  if (baseUrl !== NVIDIA_NIM_BASE_URL) return modelId;
+  return NVIDIA_CODING_LABELS.get(modelId) ?? modelId;
+}
+
+/** Prioritize known coding models, without inventing availability or hiding other model IDs. */
+export function orderNvidiaModelIds(ids: readonly string[]): string[] {
+  const discovered = new Set(ids);
+  const preferred = [...NVIDIA_CODING_LABELS.keys()].filter((id) => discovered.delete(id));
+  return [...preferred, ...discovered];
+}
+
 /** Every hosted service the catalog offers for compatible connections. */
 export function compatibleEndpointPresets(
   catalog: readonly Pick<ModelCatalogEntry, "endpointPresets">[],

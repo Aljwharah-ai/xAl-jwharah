@@ -7,6 +7,7 @@ import {
   isLoopbackHost,
   isNonPublicAddress,
   matchCompatibleEndpointPreset,
+  NVIDIA_NIM_BASE_URL,
   normalizeHost,
   normalizeOpenAiCompatibleBaseUrl,
   OPENAI_COMPATIBLE_PROVIDER_ID,
@@ -27,6 +28,12 @@ export const COMPATIBLE_ENDPOINT_PRESETS: CompatibleEndpointPreset[] = [
     apiProtocol: "responses",
   },
   { id: "deepinfra", name: "DeepInfra", baseUrl: "https://api.deepinfra.com/v1/openai" },
+  {
+    id: "nvidia-nim",
+    name: "NVIDIA NIM",
+    baseUrl: NVIDIA_NIM_BASE_URL,
+    apiProtocol: "chat-completions",
+  },
 ];
 
 const BUILT_IN_PUBLIC_MODEL_HOSTS = presetHosts(COMPATIBLE_ENDPOINT_PRESETS);

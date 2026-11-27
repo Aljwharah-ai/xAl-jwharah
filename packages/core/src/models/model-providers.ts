@@ -1,6 +1,7 @@
 import type { Bot, ModelApiProtocol, ModelCatalogEntry, ModelSettings } from "@rakazo/contracts";
 import {
   canonicalPiProviderId,
+  compatibleModelDisplayLabel,
   modelConnectionNames,
   normalizeOpenAiCompatibleBaseUrl,
   OPENAI_COMPATIBLE_PROVIDER_ID,
@@ -170,6 +171,7 @@ type CredentialModelRef = {
   provider: string;
   label: string;
   modelId?: string | null;
+  baseUrl?: string;
   enabledModelIds?: readonly string[] | null;
   modelSettings?: Readonly<Record<string, ModelSettings>>;
   /** The enabled compatible models that read images, as the server runs them. */
@@ -237,14 +239,15 @@ export function resolveSelectableModelId(
 }
 
 function freeFormChoice(credential: CredentialModelRef, modelId: string): ConnectedModelChoice {
+  const modelLabel = compatibleModelDisplayLabel(credential.baseUrl, modelId);
   return {
     preserveModelOrder: credential.preserveModelOrder,
     key: modelOptionKey(credential.provider, modelId),
     provider: credential.provider,
     modelId,
-    label: withConnectionName(modelId, credential.label),
+    label: withConnectionName(modelLabel, credential.label),
     providerLabel: credential.label,
-    modelLabel: modelId,
+    modelLabel,
   };
 }
 

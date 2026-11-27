@@ -1,5 +1,6 @@
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { useListSearch } from "@rakazo/chat-ui/hooks";
+import { compatibleModelDisplayLabel, NVIDIA_NIM_BASE_URL } from "@rakazo/contracts";
 import { isUnlistedCompatibleModel, toggleEnabledModelId } from "@rakazo/core";
 import {
   Button,
@@ -69,6 +70,8 @@ export function CompatibleModelFields({
   | "updateBaseUrl"
 > & { keyField?: ReactNode }) {
   const { t } = useLingui();
+  const nvidia = baseUrl === NVIDIA_NIM_BASE_URL;
+  const labelFor = (id: string) => compatibleModelDisplayLabel(baseUrl, id);
   const {
     query,
     setQuery,
@@ -76,7 +79,7 @@ export function CompatibleModelFields({
     visible: visibleRows,
     hiddenSelectedCount,
   } = useListSearch(compatibleRows, {
-    text: (id) => id,
+    text: (id) => `${id} ${labelFor(id)}`,
     id: (id) => id,
     selectedIds: [modelId, ...enabledModelIds],
   });
@@ -99,6 +102,11 @@ export function CompatibleModelFields({
         </label>
       )}
       {keyField}
+      {nvidia ? (
+        <p className="mt-2 text-body-sm text-muted-foreground">
+          <Trans>NVIDIA API trial keys are for internal testing, not public production use.</Trans>
+        </p>
+      ) : null}
       <div className="mt-4 block">
         <span>
           <Trans>Model</Trans>
@@ -117,7 +125,7 @@ export function CompatibleModelFields({
             }}
             aria-label={t`Models from server`}
             options={[
-              ...compatibleRows.map((id) => ({ value: id, label: id })),
+              ...compatibleRows.map((id) => ({ value: id, label: labelFor(id) })),
               { value: "", label: t`Other model…` },
             ]}
           />
@@ -168,7 +176,7 @@ export function CompatibleModelFields({
                       setNotice(null);
                     }}
                   />
-                  <span className="min-w-0 break-all">{id}</span>
+                  <span className="min-w-0 break-all">{labelFor(id)}</span>
                 </Label>
               ))}
               {visibleRows.length ? null : (
