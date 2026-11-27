@@ -1,5 +1,5 @@
 import { PRICE_OFFERS } from "./pricing";
-import { DISCORD_URL, GITHUB_URL, SITE_NAME, SITE_URL, X_URL } from "./site";
+import { GITHUB_URL, SITE_NAME, SITE_URL } from "./site";
 
 export type FaqItem = {
   question: string;
@@ -8,8 +8,6 @@ export type FaqItem = {
 
 /** What a post's head says about it: og:type article, its dates and its author's profile URL. */
 export type ArticleMeta = { published: Date; modified: Date; authorUrl: string };
-
-const LEGAL_NAME = "Inbox Zero Inc.";
 
 export const ORGANIZATION_ID = `${SITE_URL}/#organization`;
 /** Points at the home page's Organization, and names it for readers that see one page alone. */
@@ -190,26 +188,9 @@ export function homeStructuredData(input: HomeStructuredDataInput) {
       "@type": "Organization",
       "@id": ORGANIZATION_ID,
       name: SITE_NAME,
-      legalName: LEGAL_NAME,
       url: `${SITE_URL}/`,
       logo: `${SITE_URL}/brand/rakazo-mark.png`,
-      email: "hello@rakazo.com",
-      contactPoint: {
-        "@type": "ContactPoint",
-        contactType: "customer support",
-        email: "hello@rakazo.com",
-        url: `${SITE_URL}/support/`,
-        availableLanguage: input.availableLanguages,
-      },
-      address: {
-        "@type": "PostalAddress",
-        streetAddress: "131 Continental Dr, Suite 305",
-        addressLocality: "Newark",
-        addressRegion: "DE",
-        postalCode: "19713",
-        addressCountry: "US",
-      },
-      sameAs: [GITHUB_URL, X_URL, DISCORD_URL, "https://www.getinboxzero.com/"],
+      sameAs: [GITHUB_URL],
     },
     {
       "@type": "WebSite",

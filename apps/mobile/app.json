@@ -1,8 +1,7 @@
 {
   "expo": {
-    "name": "Rakazo",
-    "slug": "rakazo",
-    "owner": "inbox-zero",
+    "name": "Al jwharah",
+    "slug": "al-jwharah",
     "scheme": "rakazo",
     "version": "1.0.21",
     "orientation": "default",
@@ -26,29 +25,29 @@
         "expo-audio",
         {
           "enableBackgroundPlayback": false,
-          "microphonePermission": "Rakazo uses the microphone for voice calls with your bots."
+          "microphonePermission": "Al jwharah uses the microphone for voice calls with your bots."
         }
       ],
       [
         "expo-speech-recognition",
         {
-          "speechRecognitionPermission": "Rakazo turns your speech into messages during voice calls.",
-          "microphonePermission": "Rakazo uses the microphone for voice calls with your bots."
+          "speechRecognitionPermission": "Al jwharah turns your speech into messages during voice calls.",
+          "microphonePermission": "Al jwharah uses the microphone for voice calls with your bots."
         }
       ],
       "expo-localization",
       [
         "expo-media-library",
         {
-          "savePhotosPermission": "Rakazo saves photos and videos you download from Artifacts to your photo library.",
+          "savePhotosPermission": "Al jwharah saves photos and videos you download from Artifacts to your photo library.",
           "granularPermissions": []
         }
       ],
       [
         "expo-calendar",
         {
-          "calendarPermission": "Allow Rakazo to read and add events in calendars you choose for your bots.",
-          "remindersPermission": "Allow Rakazo to create and complete reminders in lists you choose for your bots."
+          "calendarPermission": "Allow Al jwharah to read and add events in calendars you choose for your bots.",
+          "remindersPermission": "Allow Al jwharah to create and complete reminders in lists you choose for your bots."
         }
       ],
       "@react-native-vector-icons/ionicons",
@@ -62,9 +61,9 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Rakazo uses your photo library so you can attach images to a bot message.",
-          "cameraPermission": "Rakazo uses the camera so you can attach photos to a bot message.",
-          "microphonePermission": "Rakazo uses the microphone for voice calls with your bots."
+          "photosPermission": "Al jwharah uses your photo library so you can attach images to a bot message.",
+          "cameraPermission": "Al jwharah uses the camera so you can attach photos to a bot message.",
+          "microphonePermission": "Al jwharah uses the microphone for voice calls with your bots."
         }
       ],
       "./plugins/with-share-extension",
@@ -73,7 +72,7 @@
         {
           "ios": {
             "enabled": true,
-            "appGroupId": "group.com.rakazo.app",
+            "appGroupId": "group.ai.aljwharah.app",
             "activationRule": {
               "supportsText": true,
               "supportsWebUrlWithMaxCount": 1,
@@ -130,7 +129,7 @@
       "zh-Hant": "./locales/zh-Hant.json"
     },
     "ios": {
-      "bundleIdentifier": "com.rakazo.app",
+      "bundleIdentifier": "ai.aljwharah.app",
       "buildNumber": "1",
       "supportsTablet": true,
       "icon": "../../packages/ui-tokens/assets/Rakazo.icon",
@@ -138,9 +137,9 @@
         "usesNonExemptEncryption": false
       },
       "infoPlist": {
-        "NSCameraUsageDescription": "Rakazo uses the camera so you can attach photos to a bot message.",
-        "NSPhotoLibraryUsageDescription": "Rakazo uses your photo library so you can attach images to a bot message.",
-        "NSLocalNetworkUsageDescription": "Rakazo connects to a self-hosted Rakazo server on your local network.",
+        "NSCameraUsageDescription": "Al jwharah uses the camera so you can attach photos to a bot message.",
+        "NSPhotoLibraryUsageDescription": "Al jwharah uses your photo library so you can attach images to a bot message.",
+        "NSLocalNetworkUsageDescription": "Al jwharah connects to a self-hosted Al jwharah server on your local network.",
         "NSAppTransportSecurity": {
           "NSAllowsLocalNetworking": true
         },
@@ -154,7 +153,7 @@
     },
     "android": {
       "blockedPermissions": ["android.permission.READ_MEDIA_VISUAL_USER_SELECTED"],
-      "package": "com.rakazo.app",
+      "package": "ai.aljwharah.app",
       "versionCode": 10,
       "softwareKeyboardLayoutMode": "resize",
       "icon": "./assets/icon.png",
@@ -171,39 +170,38 @@
       "router": {},
       "supportsRTL": true,
       "eas": {
-        "projectId": "07f7eb04-45e3-47fe-9374-99a2f991131e",
         "build": {
           "experimental": {
             "ios": {
               "appExtensions": [
                 {
                   "targetName": "RakazoWatch",
-                  "bundleIdentifier": "com.rakazo.app.watchkitapp",
+                  "bundleIdentifier": "ai.aljwharah.app.watchkitapp",
                   "entitlements": {
-                    "com.apple.security.application-groups": ["group.com.rakazo.app"]
+                    "com.apple.security.application-groups": ["group.ai.aljwharah.app"]
                   }
                 },
                 {
                   "targetName": "RakazoWatchComplications",
-                  "bundleIdentifier": "com.rakazo.app.watchkitapp.complications",
+                  "bundleIdentifier": "ai.aljwharah.app.watchkitapp.complications",
                   "entitlements": {
-                    "com.apple.security.application-groups": ["group.com.rakazo.app"]
+                    "com.apple.security.application-groups": ["group.ai.aljwharah.app"]
                   }
                 },
                 {
                   "targetName": "RakazoWidgets",
-                  "bundleIdentifier": "com.rakazo.app.widgets"
+                  "bundleIdentifier": "ai.aljwharah.app.widgets"
                 },
                 {
                   "targetName": "expo-sharing-extension",
-                  "bundleIdentifier": "com.rakazo.app.expo-sharing-extension",
+                  "bundleIdentifier": "ai.aljwharah.app.expo-sharing-extension",
                   "entitlements": {
-                    "com.apple.security.application-groups": ["group.com.rakazo.app"]
+                    "com.apple.security.application-groups": ["group.ai.aljwharah.app"]
                   }
                 },
                 {
                   "targetName": "AgentNotifications",
-                  "bundleIdentifier": "com.rakazo.app.notifications",
+                  "bundleIdentifier": "ai.aljwharah.app.notifications",
                   "entitlements": {
                     "com.apple.developer.usernotifications.communication": true
                   }
@@ -216,9 +214,6 @@
     },
     "runtimeVersion": {
       "policy": "appVersion"
-    },
-    "updates": {
-      "url": "https://u.expo.dev/07f7eb04-45e3-47fe-9374-99a2f991131e"
     }
   }
 }

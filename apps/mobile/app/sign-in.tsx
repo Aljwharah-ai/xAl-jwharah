@@ -27,6 +27,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 import { NativeActionButton } from "../components/native/native-action-button";
 import { SocialSignInButtons } from "../components/settings/social-sign-in-buttons";
+import { AppMark } from "../components/ui/app-mark";
 import { currentApiBase } from "../lib/api/api";
 import { displayApiHost, usesCustomApiBase } from "../lib/api/endpoint";
 import { loadSessionToken } from "../lib/api/session";
@@ -337,6 +338,9 @@ export default function SignIn() {
                     </Text>
                   </Pressable>
                 ) : null}
+                <View style={{ marginBottom: 16 }}>
+                  <AppMark />
+                </View>
                 <Text
                   accessibilityRole="header"
                   style={{
@@ -349,15 +353,15 @@ export default function SignIn() {
                   {resetSent || codeStep
                     ? t`Check your email`
                     : chooser
-                      ? t`Welcome to Rakazo`
+                      ? t`Welcome to Al jwharah`
                       : presented && mode === "in"
                         ? t`Welcome back`
                         : presented && mode === "up"
                           ? t`Create your account`
                           : mode === "in"
-                            ? t`Sign in to Rakazo`
+                            ? t`Sign in to Al jwharah`
                             : mode === "up"
-                              ? t`Sign up for Rakazo`
+                              ? t`Sign up for Al jwharah`
                               : t`Reset your password`}
                 </Text>
                 {chooser ? (

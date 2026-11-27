@@ -5,17 +5,17 @@ import type { AgentResourceGroup } from "./marketing-site";
 import { marketing } from "./marketing-site";
 import { SITE_URL } from "./site";
 
-const AGENT_INSTRUCTIONS_INTRO = `# Rakazo
+const AGENT_INSTRUCTIONS_INTRO = `# Al jwharah
 
 > Open source AI teammates with sandboxed browser and shell access. Your keys, your model, your machine.
 
 ## Canonical resources
 
-- [AI Catalog](https://rakazo.com/.well-known/ai-catalog.json): machine-readable index of the public agent resources.
-- [Website](https://rakazo.com/): product overview, supported models, and common questions.
-- [Website Markdown](https://rakazo.com/index.md): the English product overview as Markdown.
-- [Docs](https://rakazo.com/docs/): getting started, using Rakazo, and self-hosting. Each page has a Markdown version.
-- [Source](https://github.com/elie222/rakazo)
+- [AI Catalog](https://aljwharah.ai/.well-known/ai-catalog.json): machine-readable index of the public agent resources.
+- [Website](https://aljwharah.ai/): product overview, supported models, and common questions.
+- [Website Markdown](https://aljwharah.ai/index.md): the English product overview as Markdown.
+- [Docs](https://aljwharah.ai/docs/): getting started, using Al jwharah, and self-hosting. Each page has a Markdown version.
+- [Source](https://github.com/Aljwharah-ai/xAl-jwharah)
 `;
 
 function markdownPath(path: string): string {
@@ -63,20 +63,20 @@ export function aiCatalog(groups: readonly AgentResourceGroup[]) {
   return {
     specVersion: "1.0",
     host: {
-      displayName: "Rakazo",
+      displayName: "Al jwharah",
       documentationUrl: `${SITE_URL}${marketing.agentDocumentationPath ?? "/docs/"}`,
     },
     entries: [
       {
         identifier: "urn:air:rakazo.com:docs:llms",
-        displayName: "Rakazo agent guide",
+        displayName: "Al jwharah agent guide",
         type: "text/plain",
         url: `${SITE_URL}/llms.txt`,
         description: "Product overview, agent-assisted setup guidance, and canonical resources.",
       },
       {
         identifier: "urn:air:rakazo.com:docs:overview",
-        displayName: "Rakazo overview",
+        displayName: "Al jwharah overview",
         type: "text/markdown",
         url: `${SITE_URL}/index.md`,
         description: "Features, model choices, self-hosting, and common questions.",

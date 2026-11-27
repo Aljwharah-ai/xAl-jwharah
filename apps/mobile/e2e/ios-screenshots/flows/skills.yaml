@@ -1,4 +1,4 @@
-appId: com.rakazo.app
+appId: ai.aljwharah.app
 name: Skills
 ---
 - runFlow:
@@ -12,7 +12,7 @@ name: Skills
 - waitForAnimationToEnd:
     timeout: 3000
 - takeScreenshot: 01-skills
-- tapOn: "Rakazo"
+- tapOn: "Al jwharah"
 - extendedWaitUntil:
     visible: ".*name: Rakazo.*"
     timeout: 15000

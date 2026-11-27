@@ -158,7 +158,8 @@ const updaterEnvironment = {
   // A `--dir` build has no update feed to read.
   packaged: app.isPackaged && existsSync(path.join(process.resourcesPath, "app-update.yml")),
   version: app.getVersion(),
-  disabled: process.env.RAKAZO_DISABLE_AUTO_UPDATE === "1",
+  // The fork has no independently signed desktop update channel yet.
+  disabled: true,
   installedVersion: process.platform === "darwin" ? installedBundleVersion : undefined,
 };
 let hostScreen: HostScreen | undefined;
@@ -612,7 +613,7 @@ app.whenReady().then(async () => {
         detail: readyForRestart
           ? undefined
           : t(
-              "Commands already work. To use apps, allow Accessibility and Screen Recording for Rakazo in System Settings, then restart Rakazo.",
+              "Commands already work. To use apps, allow Accessibility and Screen Recording for Rakazo in System Settings, then restart Al jwharah.",
             ),
         buttons: readyForRestart
           ? [t("Restart Rakazo"), t("Not Now")]

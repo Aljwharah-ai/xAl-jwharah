@@ -7,7 +7,7 @@ export const AGENT_DISCOVERY_LINKS =
 
 const home = getHomeCopy("en");
 
-export const HOME_MARKDOWN = `# Rakazo
+export const HOME_MARKDOWN = `# Al jwharah
 
 ${home.hero.eyebrow}
 
@@ -57,44 +57,44 @@ ${getHomeCopy("en")
 
 ${home.cta.copy}
 
-- [Agent setup prompt](https://github.com/elie222/rakazo/blob/main/SETUP_PROMPT.md)
-- [Self-hosting guide](https://rakazo.com/self-hosted-ai-agent/)
-- [Full self-hosting reference](https://github.com/elie222/rakazo/blob/main/docs/self-host.md)
-- [OpenClaw comparison](https://rakazo.com/openclaw-alternative/)
-- [Source code](https://github.com/elie222/rakazo)
+- [Agent setup prompt](https://github.com/Aljwharah-ai/xAl-jwharah/blob/main/SETUP_PROMPT.md)
+- [Self-hosting guide](https://aljwharah.ai/self-hosted-ai-agent/)
+- [Full self-hosting reference](https://github.com/Aljwharah-ai/xAl-jwharah/blob/main/docs/self-host.md)
+- [OpenClaw comparison](https://aljwharah.ai/openclaw-alternative/)
+- [Source code](https://github.com/Aljwharah-ai/xAl-jwharah)
 
 ## Site index
 
-- [Agent instructions](https://rakazo.com/llms.txt)
-- [Self-hosted AI agent](https://rakazo.com/self-hosted-ai-agent/)
-- [OpenClaw comparison](https://rakazo.com/openclaw-alternative/)
-- [Alternatives](https://rakazo.com/alternatives/)
-- [Docs](https://rakazo.com/docs/)
-- [Integrations](https://rakazo.com/integrations/)
-- [Sandboxes for AI agents](https://rakazo.com/sandboxes/)
-- [Integration platforms for AI agents](https://rakazo.com/integration-platforms/)
-- [Voice providers for AI agents](https://rakazo.com/voice-providers/)
-- [Blog](https://rakazo.com/blog/)
-- [Grok Bot alternatives](https://rakazo.com/grok-bot-alternative/)
-- [Pricing](https://rakazo.com/pricing/): free to self-host, or hosted with your own model or Rakazo credits.
-- [Enterprise](https://rakazo.com/enterprise/): SSO, SCIM, audit log, encryption at rest, and approval rules on your own infrastructure.
-- [Download](https://rakazo.com/download/): desktop, mobile, and web apps.
-- [About](https://rakazo.com/about/)
-- [Brand](https://rakazo.com/brand/)
-- [Support](https://rakazo.com/support/)
-- [Privacy](https://rakazo.com/privacy/)
-- [Terms](https://rakazo.com/terms/)
-- [Sitemap](https://rakazo.com/sitemap-index.xml)
+- [Agent instructions](https://aljwharah.ai/llms.txt)
+- [Self-hosted AI agent](https://aljwharah.ai/self-hosted-ai-agent/)
+- [OpenClaw comparison](https://aljwharah.ai/openclaw-alternative/)
+- [Alternatives](https://aljwharah.ai/alternatives/)
+- [Docs](https://aljwharah.ai/docs/)
+- [Integrations](https://aljwharah.ai/integrations/)
+- [Sandboxes for AI agents](https://aljwharah.ai/sandboxes/)
+- [Integration platforms for AI agents](https://aljwharah.ai/integration-platforms/)
+- [Voice providers for AI agents](https://aljwharah.ai/voice-providers/)
+- [Blog](https://aljwharah.ai/blog/)
+- [Grok Bot alternatives](https://aljwharah.ai/grok-bot-alternative/)
+- [Pricing](https://aljwharah.ai/pricing/): free to self-host, or hosted with your own model or Al jwharah credits.
+- [Enterprise](https://aljwharah.ai/enterprise/): SSO, SCIM, audit log, encryption at rest, and approval rules on your own infrastructure.
+- [Download](https://aljwharah.ai/download/): desktop, mobile, and web apps.
+- [About](https://aljwharah.ai/about/)
+- [Brand](https://aljwharah.ai/brand/)
+- [Support](https://aljwharah.ai/support/)
+- [Privacy](https://aljwharah.ai/privacy/)
+- [Terms](https://aljwharah.ai/terms/)
+- [Sitemap](https://aljwharah.ai/sitemap-index.xml)
 `;
 
 export const NOT_FOUND_MARKDOWN = `# Page not found
 
-The requested Rakazo page does not exist.
+The requested Al jwharah page does not exist.
 
-- [Agent instructions](https://rakazo.com/llms.txt)
-- [Site map](https://rakazo.com/sitemap-index.xml)
-- [Home](https://rakazo.com/)
-- [Self-hosting guide](https://rakazo.com/self-hosted-ai-agent/)
+- [Agent instructions](https://aljwharah.ai/llms.txt)
+- [Site map](https://aljwharah.ai/sitemap-index.xml)
+- [Home](https://aljwharah.ai/)
+- [Self-hosting guide](https://aljwharah.ai/self-hosted-ai-agent/)
 `;
 
 type MediaPreference = {

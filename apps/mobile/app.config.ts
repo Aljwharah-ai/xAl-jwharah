@@ -79,11 +79,9 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     };
   }
 
-  // Push tokens and OTA updates belong to an Expo project. Upstream's project has no APNs key for
-  // a self-signed bundle id and serves upstream's JS, so either move them onto the build's own
-  // project or detach them when building under a different bundle id without an Expo project.
+  // Push tokens and OTA updates belong to the Expo project configured by the fork operator.
   if (ownProjectId) {
-    const { owner: _upstreamOwner, ...withoutOwner } = result;
+    const { owner: _existingOwner, ...withoutOwner } = result;
     result = {
       ...withoutOwner,
       ...(ownOwner ? { owner: ownOwner } : {}),

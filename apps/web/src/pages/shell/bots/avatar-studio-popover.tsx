@@ -71,7 +71,7 @@ export function BotLookPicker({
               <Trans>Original</Trans>
             </TabsTrigger>
             <TabsTrigger value="rakazo" className="flex-1">
-              <Trans>Rakazo</Trans>
+              <Trans>Al jwharah</Trans>
             </TabsTrigger>
           </TabsList>
         </Tabs>
