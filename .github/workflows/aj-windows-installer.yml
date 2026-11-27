@@ -1,0 +1,139 @@
+name: Aj Windows installer
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Build an unsigned QA artifact or require Authenticode signing"
+        type: choice
+        required: true
+        default: unsigned-qa
+        options: [unsigned-qa, signed]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aj-windows-installer-${{ inputs.mode }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.repository == 'Aljwharah-ai/xAl-jwharah' && github.ref == 'refs/heads/main'
+    runs-on: windows-2025
+    timeout-minutes: 45
+    environment: ${{ inputs.mode == 'signed' && 'desktop-release' || 'desktop-windows-qa' }}
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      BUILD_MODE: ${{ inputs.mode }}
+      SIGNING_ENDPOINT: ${{ vars.DESKTOP_WIN_SIGNING_ENDPOINT }}
+      SIGNING_ACCOUNT: ${{ vars.DESKTOP_WIN_SIGNING_ACCOUNT }}
+      SIGNING_PROFILE: ${{ vars.DESKTOP_WIN_SIGNING_PROFILE }}
+      SIGNING_PUBLISHER: ${{ vars.DESKTOP_WIN_PUBLISHER }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+      - name: Verify installer configuration
+        run: node --test apps/desktop/scripts/package-aj-windows.test.mjs
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Generate the database client for desktop compilation
+        run: pnpm db:generate
+        env:
+          DATABASE_URL: postgres://rakazo:rakazo@127.0.0.1:5433/rakazo
+      - name: Build renderer
+        run: pnpm --filter @rakazo/web build
+        env:
+          RAKAZO_ALLOW_DEV_SECRETS: "1"
+      - name: Build desktop client
+        run: pnpm --filter @rakazo/desktop build
+      - name: Sign in to Azure for the signed build
+        if: inputs.mode == 'signed'
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ secrets.DESKTOP_WIN_AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.DESKTOP_WIN_AZURE_TENANT_ID }}
+          allow-no-subscriptions: true
+      - name: Package the Windows x64 installer
+        run: node apps/desktop/scripts/package-aj-windows.mjs $env:BUILD_MODE
+        shell: pwsh
+      - name: Verify installer and install on Windows
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $file = if ($env:BUILD_MODE -eq "signed") { "Al-jwharah-Setup-x64.exe" } else { "Al-jwharah-UNSIGNED-QA-x64.exe" }
+          $installer = Get-Item "apps/desktop/out/$file"
+          $output = Join-Path $env:RUNNER_TEMP "aj-windows"
+          New-Item -ItemType Directory -Path $output | Out-Null
+
+          function Assert-Authenticode($item) {
+            $signature = Get-AuthenticodeSignature -FilePath $item.FullName
+            if ($env:BUILD_MODE -eq "signed") {
+              if ($signature.Status -ne "Valid" -or -not $signature.TimeStamperCertificate) {
+                throw "$item is not signed with valid, timestamped Authenticode."
+              }
+              if ($signature.SignerCertificate.GetNameInfo("SimpleName", $false) -cne $env:SIGNING_PUBLISHER) {
+                throw "$item has the wrong signing publisher."
+              }
+            } elseif ($signature.Status -ne "NotSigned") {
+              throw "An unsigned QA artifact unexpectedly carries a signature: $item"
+            }
+          }
+
+          Assert-Authenticode $installer
+          $installDir = Join-Path $env:RUNNER_TEMP "aj-windows-install"
+          # NSIS requires /D= to be last and not quoted.
+          $process = Start-Process -FilePath $installer.FullName -ArgumentList "/S /D=$installDir" -PassThru -Wait
+          if ($process.ExitCode -ne 0) { throw "Installer failed with exit code $($process.ExitCode)." }
+          $app = Get-Item (Join-Path $installDir "Al jwharah.exe")
+          Assert-Authenticode $app
+
+          # The NSIS stub can be x86; the installed Electron binary itself must be AMD64.
+          $stream = [System.IO.File]::OpenRead($app.FullName)
+          $reader = [System.IO.BinaryReader]::new($stream)
+          try {
+            if ($reader.ReadUInt16() -ne 0x5a4d) { throw "Installed app lacks an MZ header." }
+            $stream.Position = 0x3c
+            $stream.Position = $reader.ReadInt32()
+            if ($reader.ReadUInt32() -ne 0x4550 -or $reader.ReadUInt16() -ne 0x8664) {
+              throw "Installed app is not a Windows x64 PE executable."
+            }
+          } finally {
+            $reader.Dispose()
+          }
+
+          $resources = Join-Path $installDir "resources"
+          if (Test-Path (Join-Path $resources "app-update.yml")) { throw "A manual artifact must not contain an update feed." }
+          if (-not (Test-Path (Join-Path $resources "web/index.html"))) { throw "The bundled renderer is missing." }
+          $env:ELECTRON_RUN_AS_NODE = "1"
+          $smoke = Join-Path $env:RUNNER_TEMP "aj-windows-smoke.cjs"
+          @'
+          const { createRequire } = require("node:module");
+          const path = require("node:path");
+          if (process.arch !== "x64" || process.platform !== "win32") process.exit(1);
+          const requireApp = createRequire(path.join(process.argv[2], "app.asar", "package.json"));
+          requireApp("koffi");
+          '@ | Set-Content -Encoding utf8 $smoke
+          $smokeProcess = Start-Process -FilePath $app.FullName -ArgumentList ('"{0}" "{1}"' -f $smoke, $resources) -PassThru -Wait
+          if ($smokeProcess.ExitCode -ne 0) { throw "Packaged native module smoke test failed." }
+          Remove-Item Env:ELECTRON_RUN_AS_NODE
+
+          if ($env:BUILD_MODE -eq "signed") { Copy-Item $installer.FullName $output }
+          $sha256 = (Get-FileHash -Algorithm SHA256 $installer.FullName).Hash.ToLowerInvariant()
+          Set-Content -Encoding ascii (Join-Path $output "SHA256SUMS") "$sha256  $file"
+          Set-Content -Encoding ascii (Join-Path $output "SOURCE-COMMIT") $env:GITHUB_SHA
+      - name: Retain verification metadata and signed installer, if available
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: aj-windows-x64-${{ inputs.mode }}-${{ github.sha }}
+          path: ${{ runner.temp }}/aj-windows
+          if-no-files-found: error
+          retention-days: 7

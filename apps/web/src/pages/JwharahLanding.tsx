@@ -181,8 +181,8 @@ export function JwharahLanding() {
                 }}
               />
               <span className="aj-launch__stage-tag">{copy.stageTag}</span>
-              <span className="aj-launch__stage-number" dir="ltr" aria-hidden="true">
-                AJ / 01
+              <span className="aj-launch__stage-number" aria-hidden="true">
+                <bdi dir="ltr">AJ / 01</bdi>
               </span>
             </div>
             <figcaption>
