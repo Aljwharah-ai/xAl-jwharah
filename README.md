@@ -1,13 +1,20 @@
-# Al jwharah (Aj)
+![Al jwharah (Aj) | الجوهرة](assets/brand/aj-cover-dark.webp)
 
-<p><img src="apps/web/public/icon-192.png" alt="Al jwharah's amber shaheen" width="96"></p>
+# Al jwharah (Aj) | الجوهرة
 
-Al jwharah is a self-hosted AI agent workspace. Aj gives agents a browser, terminal and files, and lets them delegate tasks to other agents.
+**مساحة عمل شخصية لوكلاء الذكاء الاصطناعي.** تعطي الجوهرة مهمة من مكان واحد، وتتابع شغلها من المحادثة. تقدر تستخدم متصفحًا وطرفية وملفات داخل بيئة العمل، وتفوّض جزءًا محددًا من المهمة لوكيل فرعي يراجع النتيجة.
 
-## Run this fork
+- **تنفيذ:** تصفّح المواقع، شغّل الأوامر، واشتغل على الملفات من بيئة الوكيل.
+- **تفويض:** وزّع خطوات المهمة على وكلاء فرعيين وتابع النتيجة من المحادثة.
+- **تحكم:** استضف نسختك، واختر نموذج الذكاء الاصطناعي والتكاملات اللي تحتاجها.
 
-See the [deployment guide](docs/al-jwharah-deployment.md) for building this repository from `main` and serving it behind Cloudflare at **aljwharah.ai**. The stock Rakazo installer does not build this fork.
+## English
 
-## License
+**Al jwharah (Aj)** is a personal AI workspace. Give agents a task, follow their progress in chat, and review what they produce. Connect a browser and terminal workspace, work with files, and delegate steps to other agents. Choose where to host it and which model to use.
 
-Al jwharah is a modified fork of [Rakazo](https://github.com/elie222/rakazo). The software remains available under [Apache-2.0](LICENSE). See [NOTICE](NOTICE) for upstream and third-party attribution.
+## التشغيل والهوية
+
+- [دليل تشغيل الجوهرة](docs/al-jwharah-deployment.md)
+- [حزمة الشعار والألوان](assets/brand/README.md)
+
+[الترخيص](LICENSE) · [الإشعارات](NOTICE)
