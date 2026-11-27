@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -38,16 +37,16 @@ export function storeIdentity(mode, env) {
   return { identityName, publisher, publisherDisplayName };
 }
 
-export function storePackageConfig(base, mode, env) {
+export function storePackageConfig(mode, env) {
   const identity = storeIdentity(mode, env);
+  // electron-builder already merges package.json. Copying that config here
+  // would concatenate its arrays, including duplicate Windows URL handlers.
   return {
-    ...base,
     appId: "ai.aljwharah.desktop",
-    directories: { ...base.directories, output: "out-store" },
+    directories: { output: "out-store" },
     publish: null,
     forceCodeSigning: false,
     win: {
-      icon: base.win.icon,
       target: [{ target: "appx", arch: ["x64"] }],
       // AppX is intentionally unsigned; Microsoft signs Store submissions.
       // Keep normal PE icon/metadata edits and do not relax updater verification.
@@ -72,8 +71,7 @@ export function storePackageConfig(base, mode, env) {
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
   const [mode] = process.argv.slice(2);
-  const manifest = JSON.parse(readFileSync(path.join(root, "package.json"), "utf8"));
-  const config = storePackageConfig(manifest.build, mode, process.env);
+  const config = storePackageConfig(mode, process.env);
   if (process.platform !== "win32" || process.arch !== "x64") {
     throw new Error("Build the AppX on a Windows x64 runner.");
   }

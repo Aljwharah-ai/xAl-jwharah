@@ -11,7 +11,7 @@ const identity = {
 };
 
 test("dry run cannot inherit a Store identity or release channel", () => {
-  const config = storePackageConfig(build, "dry-run", identity);
+  const config = storePackageConfig("dry-run", identity);
   assert.equal(config.appx.identityName, "Aljwharah.Qa");
   assert.equal(config.appx.artifactName, "Al-jwharah-STORE-QA-x64.appx");
   assert.deepEqual(config.win.target, [{ target: "appx", arch: ["x64"] }]);
@@ -29,12 +29,23 @@ test("a Store candidate requires real Partner Center values and keeps them exact
   assert.throws(() =>
     storeIdentity("store-candidate", { ...identity, AJ_STORE_IDENTITY: "Aljwharah.Qa" }),
   );
-  const config = storePackageConfig(build, "store-candidate", identity);
+  const config = storePackageConfig("store-candidate", identity);
   assert.equal(config.appx.identityName, identity.AJ_STORE_IDENTITY);
   assert.equal(config.appx.publisher, identity.AJ_STORE_PUBLISHER);
   assert.equal(config.appx.publisherDisplayName, identity.AJ_STORE_PUBLISHER_DISPLAY_NAME);
   assert.equal(config.appx.artifactName, "Al-jwharah-Store-x64.appx");
   assert.equal(config.appx.setBuildNumber, false);
   assert.equal(config.forceCodeSigning, false);
-  assert.ok(config.protocols.some((protocol) => protocol.schemes.includes("rakazo")));
+});
+
+test("the Store overlay does not re-declare base arrays", () => {
+  const config = storePackageConfig("dry-run", identity);
+  assert.deepEqual(
+    build.protocols.flatMap(({ schemes }) => schemes),
+    ["rakazo"],
+  );
+  for (const field of ["protocols", "files", "extraResources"]) {
+    assert.ok(Array.isArray(build[field]));
+    assert.equal(Object.hasOwn(config, field), false);
+  }
 });
