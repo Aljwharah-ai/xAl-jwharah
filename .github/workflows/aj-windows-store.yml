@@ -67,8 +67,17 @@ jobs:
           New-Item -ItemType Directory $stage | Out-Null
           $archive = [System.IO.Compression.ZipFile]::OpenRead($package.FullName)
           try {
+            # MakeAppx names can use Windows separators; GetEntry compares raw strings.
+            # Index file names in Windows path form and reject ambiguous duplicates.
+            $entries = @{}
+            foreach ($archiveEntry in $archive.Entries) {
+              $key = $archiveEntry.FullName.Replace('\', '/')
+              if ($key.EndsWith('/')) { continue }
+              if ($entries.ContainsKey($key)) { throw "Duplicate package path: $key." }
+              $entries[$key] = $archiveEntry
+            }
             $manifestPath = Join-Path $stage "AppxManifest.xml"
-            $manifestEntry = $archive.GetEntry("AppxManifest.xml")
+            $manifestEntry = $entries["AppxManifest.xml"]
             if (!$manifestEntry) { throw "AppX manifest missing." }
             [System.IO.Compression.ZipFileExtensions]::ExtractToFile($manifestEntry, $manifestPath)
             [xml]$manifest = Get-Content -Raw $manifestPath
@@ -82,7 +91,8 @@ jobs:
               throw "Wrong package identity, processor architecture or version."
             }
             $application = $manifest.Package.Applications.Application
-            if ($application.Id -ne "Aj.Desktop" -or $application.Executable -ne "app\Al jwharah.exe" -or
+            $executable = ([string]$application.Executable).Replace('\', '/')
+            if ($application.Id -ne "Aj.Desktop" -or $executable -ne "app/Al jwharah.exe" -or
                 $application.EntryPoint -ne "Windows.FullTrustApplication") {
               throw "Wrong desktop entry point."
             }
@@ -92,14 +102,16 @@ jobs:
             }
             $protocol = $application.SelectSingleNode("*[local-name()='Extensions']/*[local-name()='Extension' and @Category='windows.protocol']/*[local-name()='Protocol' and @Name='rakazo']")
             if (!$protocol) { throw "Desktop deep links are not registered in the manifest." }
-            foreach ($entry in @("AppxBlockMap.xml", "app/Al jwharah.exe", "app/resources/app.asar",
+            foreach ($entry in @("AppxBlockMap.xml", $executable, "app/resources/app.asar",
                                  "app/resources/web/index.html", "assets/StoreLogo.png",
                                  "assets/Square44x44Logo.png", "assets/Square150x150Logo.png",
                                  "assets/Wide310x150Logo.png")) {
-              if (!$archive.GetEntry($entry)) { throw "Missing package entry: $entry." }
+              if (!$entries.ContainsKey($entry) -or $entries[$entry].Length -le 0) {
+                throw "Missing or empty package entry: $entry."
+              }
             }
             foreach ($entry in @("AppxSignature.p7x", "app/resources/app-update.yml")) {
-              if ($archive.GetEntry($entry)) { throw "Unexpected signing or non-Store update metadata: $entry." }
+              if ($entries.ContainsKey($entry)) { throw "Unexpected signing or non-Store update metadata: $entry." }
             }
           } finally {
             $archive.Dispose()
