@@ -20,6 +20,34 @@ describe("index.html theme bootstrap", () => {
     );
   });
 
+  it.each([
+    ["system", true, "light", webLightTokens.background],
+    ["system", false, "dark", webDarkTokens.background],
+    ["light", false, "light", webLightTokens.background],
+    ["dark", true, "dark", webDarkTokens.background],
+  ] as const)(
+    "paints %s before React with system light = %s",
+    (stored, systemLight, theme, color) => {
+      const root = { dataset: {} as Record<string, string>, style: {} as Record<string, string> };
+      const attributes = new Map<string, string>();
+      const run = new Function("document", "navigator", "localStorage", "matchMedia", script);
+      run(
+        {
+          documentElement: root,
+          querySelector: () => ({
+            setAttribute: (name: string, value: string) => attributes.set(name, value),
+          }),
+        },
+        undefined,
+        { getItem: () => stored },
+        () => ({ matches: systemLight }),
+      );
+      expect(root.dataset.theme).toBe(theme);
+      expect(root.style.colorScheme).toBe(theme);
+      expect(attributes.get("content")).toBe(color.toLowerCase());
+    },
+  );
+
   it("loads the bootstrap as a file so the CSP needs no inline scripts", () => {
     expect(html).toContain('<script src="/theme.js"></script>');
     expect(html).not.toMatch(/<script(?![^>]*\bsrc=)[^>]*>/);

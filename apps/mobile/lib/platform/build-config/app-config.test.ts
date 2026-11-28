@@ -4,6 +4,8 @@ import appConfig from "../../../app.config";
 
 beforeEach(() => {
   vi.stubEnv("EAS_BUILD_PROFILE", "production");
+  vi.stubEnv("EAS_BUILD", undefined);
+  vi.stubEnv("EAS_BUILD_PROJECT_ID", undefined);
   vi.stubEnv("EXPO_PUBLIC_API_URL", "https://app.example.com");
   vi.stubEnv("RAKAZO_IOS_BUNDLE_ID", undefined);
   vi.stubEnv("RAKAZO_APPLE_TEAM_ID", undefined);
@@ -323,6 +325,29 @@ describe("mobile app config", () => {
       updates: { url: "https://u.expo.dev/own-project" },
     });
     expect(actual).not.toHaveProperty("owner");
+  });
+
+  it("requires the Aj EAS worker to embed its active project in release builds", () => {
+    const aj = { ...config, slug: "al-jwharah" };
+    const project = "12a34567-89ab-cdef-0123-456789abcdef";
+    vi.stubEnv("EAS_BUILD", "true");
+    vi.stubEnv("EAS_BUILD_PROJECT_ID", project);
+    expect(() => appConfig(context(aj))).toThrow("matching the active EAS project");
+
+    vi.stubEnv("RAKAZO_EXPO_OWNER", "aj-team");
+    vi.stubEnv("RAKAZO_EXPO_PROJECT_ID", "other-project");
+    expect(() => appConfig(context(aj))).toThrow("matching the active EAS project");
+
+    vi.stubEnv("RAKAZO_EXPO_PROJECT_ID", project);
+    expect(appConfig(context(aj))).toMatchObject({
+      owner: "aj-team",
+      extra: { eas: { projectId: project } },
+      updates: { url: `https://u.expo.dev/${project}` },
+    });
+
+    vi.stubEnv("EAS_BUILD_PROFILE", "preview");
+    vi.stubEnv("RAKAZO_EXPO_PROJECT_ID", undefined);
+    expect(() => appConfig(context(aj))).not.toThrow();
   });
 
   it("rejects malformed bundle IDs, team IDs, and Expo project IDs", () => {

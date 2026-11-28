@@ -127,10 +127,15 @@ jobs:
 
   publish-mobile-update:
     name: Publish compatible mobile update
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: >-
+      github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+      github.repository == 'Aljwharah-ai/xAl-jwharah' && vars.AJ_MOBILE_OTA_PUBLISH_ENABLED == 'true'
     needs: tests
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      RAKAZO_EXPO_OWNER: ${{ vars.AJ_EXPO_OWNER }}
+      RAKAZO_EXPO_PROJECT_ID: ${{ vars.AJ_EXPO_PROJECT_ID }}
     concurrency:
       group: mobile-production-update
       cancel-in-progress: false
@@ -141,11 +146,18 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      - name: Verify Aj Expo project and access
+        env:
+          EXPO_TOKEN: ${{ secrets.AJ_EXPO_TOKEN }}
+        run: |
+          node --test .github/scripts/check-aj-expo-release.test.mjs
+          node .github/scripts/check-aj-expo-release.mjs
+
       - name: Check whether the change is safe for OTA
         id: ota
         shell: bash
         env:
-          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          EXPO_TOKEN: ${{ secrets.AJ_EXPO_TOKEN }}
         run: |
           set -euo pipefail
           # Compare against the commit installed builds already run, not just this push, so a
@@ -153,7 +165,7 @@ jobs:
           # a published update for the current runtime, the commit that introduced the runtime
           # version anchors the diff, so a native change from an earlier push cannot escape it.
           runtime="$(jq -r .expo.version apps/mobile/app.json)"
-          project="$(jq -r .expo.extra.eas.projectId apps/mobile/app.json)"
+          project="$RAKAZO_EXPO_PROJECT_ID"
           # The GraphQL API reports failures inside an HTTP 200 body, and transport failures
           # leave no body; ota-base.sh must not read either as "no published update".
           # Filter before limiting: updates for other runtimes must not hide this runtime's base.
@@ -209,16 +221,6 @@ jobs:
 
           printf '%s\n' "${files[@]}" | node scripts/release/mobile-ota.mjs "$base" "$GITHUB_STEP_SUMMARY" "$GITHUB_OUTPUT"
 
-      - name: Require Expo automation token
-        if: steps.ota.outputs.publish == 'true'
-        env:
-          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-        run: |
-          if [[ -z "$EXPO_TOKEN" ]]; then
-            echo "Add an EXPO_TOKEN repository secret with access to the inbox-zero/rakazo Expo project." >&2
-            exit 1
-          fi
-
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         if: steps.ota.outputs.publish == 'true'
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
@@ -236,7 +238,7 @@ jobs:
         if: steps.ota.outputs.publish == 'true'
         working-directory: apps/mobile
         env:
-          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          EXPO_TOKEN: ${{ secrets.AJ_EXPO_TOKEN }}
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
           SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}

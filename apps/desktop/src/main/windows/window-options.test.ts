@@ -150,6 +150,13 @@ describe("window background", () => {
     expect(appWindowBackground(saved, true)).toBe("#0A0A0A");
   });
 
+  it("normalizes a minified web theme color so a saved light override can be restored", () => {
+    const saved = parseSavedBackground(
+      JSON.stringify({ color: "#fff", systemUsesDarkColors: true }),
+    );
+    expect(appWindowBackground(saved, true)).toBe("#ffffff");
+  });
+
   it("ignores a saved background that is not a color", () => {
     expect(
       parseSavedBackground(JSON.stringify({ color: "oklch(0.2 0 0)", systemUsesDarkColors: true })),

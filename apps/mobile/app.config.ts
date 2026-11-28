@@ -6,7 +6,8 @@ const APPLE_TEAM_ID = /^[A-Z0-9]{10}$/;
 const EXPO_PROJECT_ID = /^[A-Za-z0-9-]+$/;
 
 export default ({ config }: ConfigContext): ExpoConfig => {
-  if (RELEASE_PROFILES.has(process.env.EAS_BUILD_PROFILE ?? "")) {
+  const isRelease = RELEASE_PROFILES.has(process.env.EAS_BUILD_PROFILE ?? "");
+  if (isRelease) {
     const apiUrl = process.env.EXPO_PUBLIC_API_URL;
     if (!apiUrl) {
       throw new Error(
@@ -42,6 +43,16 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     throw new Error("RAKAZO_EXPO_PROJECT_ID must be an Expo project ID.");
   }
   const ownOwner = env("RAKAZO_EXPO_OWNER");
+
+  // Expo evaluates this config again on its native worker. Refuse to bake an
+  // unrelated (or missing) OTA/push project into an Aj release binary.
+  if (config.slug === "al-jwharah" && isRelease && process.env.EAS_BUILD === "true") {
+    if (!ownProjectId || ownProjectId !== env("EAS_BUILD_PROJECT_ID") || !ownOwner) {
+      throw new Error(
+        "Set RAKAZO_EXPO_OWNER and RAKAZO_EXPO_PROJECT_ID in the Aj EAS build environment, matching the active EAS project.",
+      );
+    }
+  }
 
   const prevBundleId = result.ios?.bundleIdentifier;
   const movedOffUpstreamBundle = Boolean(ownBundleId && ownBundleId !== prevBundleId);

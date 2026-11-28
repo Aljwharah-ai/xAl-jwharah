@@ -207,6 +207,47 @@ describe.each([
   });
 });
 
+describe("Al jwharah dark appearance", () => {
+  it("shares the main brand colors across native and web/Electron", () => {
+    expect(darkTokens.background).toBe("#171516");
+    expect(darkTokens.card).toBe("#242124");
+    expect(darkTokens.primary).toBe("#F0B35A");
+    expect(webDarkTokens).toMatchObject({
+      background: darkTokens.background,
+      card: darkTokens.card,
+      primary: darkTokens.primary,
+      primaryForeground: darkTokens.primaryForeground,
+    });
+  });
+
+  it.each([
+    ["mobile", darkTokens],
+    ["web and Electron", webDarkTokens],
+  ] as const)(
+    "keeps the %s dark focus and status indicators distinguishable on their surfaces",
+    (_name, palette) => {
+      for (const surface of [palette.background, palette.card]) {
+        for (const color of [
+          palette.ring,
+          palette.statusWorking,
+          palette.warning,
+          palette.unread,
+        ]) {
+          expect(contrastRatio(color, surface), color).toBeGreaterThanOrEqual(3);
+        }
+      }
+      expect(palette.statusWorking).not.toBe(palette.primary);
+      expect(palette.warning).not.toBe(palette.primary);
+    },
+  );
+
+  it("keeps web primary label text readable on hover", () => {
+    expect(
+      contrastRatio(webDarkTokens.primaryForeground, webDarkTokens.primaryHover),
+    ).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
 describe("tokens.css", () => {
   it("derives kebab-case variable names", () => {
     expect(cssVariableName("background")).toBe("--background");

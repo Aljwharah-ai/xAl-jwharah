@@ -1,14 +1,17 @@
 name: release-mobile
 
-# Ships the app version in apps/mobile/app.json: iOS goes to App Store review and is released
-# when Apple approves it; Android goes to Google Play review and refreshes the rolling APK.
+# Builds and verifies native Al jwharah candidates. Store submission is off by default.
 on:
   workflow_dispatch:
     inputs:
       notes:
-        description: What's New on the App Store
-        required: true
+        description: What's New on the App Store (required only for submission)
+        required: false
         type: string
+      submit_to_stores:
+        description: Submit to app stores (also requires AJ_MOBILE_STORE_PUBLISH_ENABLED)
+        type: boolean
+        default: false
       ios_build_id:
         description: Retry App Review for an already uploaded EAS iOS build; skips all builds and uploads
         required: false
@@ -25,26 +28,40 @@ concurrency:
 
 jobs:
   ios:
-    name: Build iOS and submit it for App Store review
-    if: github.ref == 'refs/heads/main'
+    name: Prepare Al jwharah iOS build
+    if: github.ref == 'refs/heads/main' && github.repository == 'Aljwharah-ai/xAl-jwharah'
     runs-on: ubuntu-24.04
     timeout-minutes: 180
+    env:
+      RAKAZO_EXPO_OWNER: ${{ vars.AJ_EXPO_OWNER }}
+      RAKAZO_EXPO_PROJECT_ID: ${{ vars.AJ_EXPO_PROJECT_ID }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           persist-credentials: false
 
-      - name: Require release secrets
+      - name: Require App Store release details
+        if: inputs.ios_build_id != '' || inputs.submit_to_stores
         env:
-          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-          ASC_APP_ID: ${{ secrets.ASC_APP_ID }}
-          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+          STORE_ENABLED: ${{ vars.AJ_MOBILE_STORE_PUBLISH_ENABLED }}
+          SUBMIT_REQUESTED: ${{ inputs.submit_to_stores }}
+          RELEASE_NOTES: ${{ inputs.notes }}
+          ASC_APP_ID: ${{ secrets.AJ_ASC_APP_ID }}
+          ASC_KEY_ID: ${{ secrets.AJ_ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.AJ_ASC_ISSUER_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.AJ_ASC_PRIVATE_KEY }}
         run: |
+          if [[ "$STORE_ENABLED" != "true" || "$SUBMIT_REQUESTED" != "true" ]]; then
+            echo "Store submission is disabled. Do not provide an existing iOS build ID for build-only QA." >&2
+            exit 1
+          fi
+          if [[ -z "${RELEASE_NOTES//[[:space:]]/}" ]]; then
+            echo "Enter App Store release notes before requesting submission." >&2
+            exit 1
+          fi
           missing=()
-          for name in EXPO_TOKEN ASC_APP_ID ASC_KEY_ID ASC_ISSUER_ID ASC_PRIVATE_KEY; do
-            [[ -n "${!name}" ]] || missing+=("$name")
+          for name in ASC_APP_ID ASC_KEY_ID ASC_ISSUER_ID ASC_PRIVATE_KEY; do
+            [[ -n "${!name}" ]] || missing+=("AJ_$name")
           done
           if (( ${#missing[@]} )); then
             echo "Add these repository secrets (see docs/mobile-release.md): ${missing[*]}" >&2
@@ -55,6 +72,12 @@ jobs:
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: 24
+      - name: Verify Aj Expo project and access
+        env:
+          EXPO_TOKEN: ${{ secrets.AJ_EXPO_TOKEN }}
+        run: |
+          node --test .github/scripts/check-aj-expo-release.test.mjs
+          node .github/scripts/check-aj-expo-release.mjs
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
       - name: Verify mobile project
@@ -65,20 +88,23 @@ jobs:
         id: build
         working-directory: apps/mobile
         env:
-          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          EXPO_TOKEN: ${{ secrets.AJ_EXPO_TOKEN }}
           EXISTING_BUILD_ID: ${{ inputs.ios_build_id }}
         run: |
           set -euo pipefail
           if [[ -n "$EXISTING_BUILD_ID" ]]; then
             pnpm exec eas build:view "$EXISTING_BUILD_ID" --json | jq '[.]' > "$RUNNER_TEMP/build.json"
-            jq -e \
-              --arg project "$(node -p 'require("./app.json").expo.extra.eas.projectId')" \
-              --arg identifier "$(node -p 'require("./app.json").expo.ios.bundleIdentifier')" \
-              '.[0] | .status == "FINISHED" and .platform == "IOS" and .buildProfile == "production" and .app.id == $project and .appIdentifier == $identifier' \
-              "$RUNNER_TEMP/build.json" > /dev/null
           else
-            pnpm exec eas build --platform ios --profile production --non-interactive --wait --json > "$RUNNER_TEMP/build.json"
+            pnpm exec eas build --platform ios --profile production --non-interactive --freeze-credentials --wait --json > "$RUNNER_TEMP/build.json"
           fi
+          jq -e \
+            --arg project "$RAKAZO_EXPO_PROJECT_ID" \
+            --arg owner "$RAKAZO_EXPO_OWNER" \
+            'length == 1 and (.[0] | .status == "FINISHED" and .platform == "IOS" and
+              .buildProfile == "production" and .app.id == $project and .app.ownerAccount.name == $owner and
+              .app.slug == "al-jwharah" and .appIdentifier == "ai.aljwharah.app")' \
+            "$RUNNER_TEMP/build.json" > /dev/null
+          echo '### Al jwharah iOS build verified on EAS' >> "$GITHUB_STEP_SUMMARY"
           {
             echo "id=$(jq -r '.[0].id' "$RUNNER_TEMP/build.json")"
             echo "version=$(jq -r '.[0].appVersion' "$RUNNER_TEMP/build.json")"
@@ -87,11 +113,11 @@ jobs:
 
       # The App Store app ID stays out of the public eas.json; it is added only for this upload.
       - name: Upload to App Store Connect
-        if: inputs.ios_build_id == ''
+        if: inputs.ios_build_id == '' && inputs.submit_to_stores && vars.AJ_MOBILE_STORE_PUBLISH_ENABLED == 'true'
         working-directory: apps/mobile
         env:
-          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-          ASC_APP_ID: ${{ secrets.ASC_APP_ID }}
+          EXPO_TOKEN: ${{ secrets.AJ_EXPO_TOKEN }}
+          ASC_APP_ID: ${{ secrets.AJ_ASC_APP_ID }}
           BUILD_ID: ${{ steps.build.outputs.id }}
         run: |
           set -euo pipefail
@@ -100,11 +126,12 @@ jobs:
           pnpm exec eas submit --platform ios --profile production --id "$BUILD_ID" --non-interactive --wait
 
       - name: Submit for App Store review
+        if: inputs.submit_to_stores && vars.AJ_MOBILE_STORE_PUBLISH_ENABLED == 'true'
         env:
-          ASC_APP_ID: ${{ secrets.ASC_APP_ID }}
-          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+          ASC_APP_ID: ${{ secrets.AJ_ASC_APP_ID }}
+          ASC_KEY_ID: ${{ secrets.AJ_ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.AJ_ASC_ISSUER_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.AJ_ASC_PRIVATE_KEY }}
           APP_VERSION: ${{ steps.build.outputs.version }}
           BUILD_NUMBER: ${{ steps.build.outputs.build_number }}
           RELEASE_NOTES: ${{ inputs.notes }}
@@ -112,7 +139,7 @@ jobs:
 
   android:
     name: Android APK
-    if: inputs.ios_build_id == ''
+    if: inputs.ios_build_id == '' && (!inputs.submit_to_stores || vars.AJ_MOBILE_STORE_PUBLISH_ENABLED == 'true')
     uses: ./.github/workflows/release-android-apk.yml
     permissions:
       contents: write
@@ -120,6 +147,8 @@ jobs:
 
   google-play:
     name: Google Play
-    if: inputs.ios_build_id == ''
+    if: inputs.ios_build_id == '' && (!inputs.submit_to_stores || vars.AJ_MOBILE_STORE_PUBLISH_ENABLED == 'true')
     uses: ./.github/workflows/release-google-play.yml
+    with:
+      submit_to_store: ${{ inputs.submit_to_stores }}
     secrets: inherit

@@ -2,6 +2,11 @@ name: release-android-apk
 
 on:
   workflow_dispatch:
+    inputs:
+      publish_apk:
+        description: Publish the APK on GitHub (also requires AJ_MOBILE_APK_PUBLISH_ENABLED)
+        type: boolean
+        default: false
   workflow_call:
 
 permissions:
@@ -15,32 +20,31 @@ concurrency:
 
 jobs:
   release:
-    name: Build and publish the Android APK
-    if: github.ref == 'refs/heads/main'
+    name: Build Al jwharah Android APK
+    if: github.ref == 'refs/heads/main' && github.repository == 'Aljwharah-ai/xAl-jwharah'
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     permissions:
       contents: write
     env:
+      RAKAZO_EXPO_OWNER: ${{ vars.AJ_EXPO_OWNER }}
+      RAKAZO_EXPO_PROJECT_ID: ${{ vars.AJ_EXPO_PROJECT_ID }}
       RELEASE_TAG: android
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           persist-credentials: false
 
-      - name: Require Expo automation token
-        env:
-          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-        run: |
-          if [[ -z "$EXPO_TOKEN" ]]; then
-            echo "Add an EXPO_TOKEN repository secret with access to the inbox-zero/rakazo Expo project." >&2
-            exit 1
-          fi
-
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: 24
+      - name: Verify Aj Expo project and access
+        env:
+          EXPO_TOKEN: ${{ secrets.AJ_EXPO_TOKEN }}
+        run: |
+          node --test .github/scripts/check-aj-expo-release.test.mjs
+          node .github/scripts/check-aj-expo-release.mjs
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
       - name: Verify mobile project
@@ -50,7 +54,7 @@ jobs:
       - name: Require Firebase config
         working-directory: apps/mobile
         env:
-          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          EXPO_TOKEN: ${{ secrets.AJ_EXPO_TOKEN }}
         run: |
           set -euo pipefail
           vars="$(pnpm exec eas env:list production --format short)"
@@ -65,57 +69,73 @@ jobs:
         id: build
         working-directory: apps/mobile
         env:
-          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          EXPO_TOKEN: ${{ secrets.AJ_EXPO_TOKEN }}
         run: |
           set -euo pipefail
-          pnpm exec eas build --platform android --profile android-apk --non-interactive --wait --json > "$RUNNER_TEMP/build.json"
+          pnpm exec eas build --platform android --profile android-apk --non-interactive --freeze-credentials --wait --json > "$RUNNER_TEMP/build.json"
+          jq -e \
+            --arg project "$RAKAZO_EXPO_PROJECT_ID" \
+            --arg owner "$RAKAZO_EXPO_OWNER" \
+            'length == 1 and (.[0] | .status == "FINISHED" and .platform == "ANDROID" and
+              .buildProfile == "android-apk" and .app.id == $project and .app.ownerAccount.name == $owner and
+              .app.slug == "al-jwharah" and .appIdentifier == "ai.aljwharah.app")' \
+            "$RUNNER_TEMP/build.json" > /dev/null
           url="$(jq -r '.[0].artifacts.applicationArchiveUrl // .[0].artifacts.buildUrl' "$RUNNER_TEMP/build.json")"
-          version="$(jq -r '.[0].appVersion' "$RUNNER_TEMP/build.json")"
-          version_code="$(jq -r '.[0].appBuildVersion' "$RUNNER_TEMP/build.json")"
+          version="$(jq -er '.[0].appVersion' "$RUNNER_TEMP/build.json")"
+          version_code="$(jq -er '.[0].appBuildVersion' "$RUNNER_TEMP/build.json")"
           if [[ -z "$url" || "$url" == "null" || "$url" != https://* ]]; then
             echo "EAS did not return an APK download URL." >&2
             exit 1
           fi
-          curl --fail --location --silent --show-error --output "$RUNNER_TEMP/rakazo.apk" "$url"
-          if [[ "$(head -c 2 "$RUNNER_TEMP/rakazo.apk")" != "PK" ]]; then
+          curl --fail --location --silent --show-error --output "$RUNNER_TEMP/Al-jwharah-android.apk" "$url"
+          if [[ "$(head -c 2 "$RUNNER_TEMP/Al-jwharah-android.apk")" != "PK" ]]; then
             echo "The downloaded artifact is not an APK." >&2
             exit 1
           fi
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$version_code" =~ ^[0-9]+$ ]]
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "version_code=$version_code" >> "$GITHUB_OUTPUT"
 
-      # One rolling release keeps a stable download URL:
-      # https://github.com/<owner>/<repo>/releases/download/android/rakazo.apk
+      - name: Record build for operator review
+        env:
+          VERSION: ${{ steps.build.outputs.version }}
+          VERSION_CODE: ${{ steps.build.outputs.version_code }}
+        run: |
+          printf '### Al jwharah Android APK\n\nBuilt on EAS: version %s (build %s).\n' "$VERSION" "$VERSION_CODE" >> "$GITHUB_STEP_SUMMARY"
+
+      # One rolling release keeps a stable download URL when explicitly enabled:
+      # https://github.com/<owner>/<repo>/releases/download/android/Al-jwharah-android.apk
       # It never becomes GitHub's "latest" release, which the desktop updater reads. An existing
       # release is updated in place: the new APK is uploaded under a temporary name before the old
       # one is removed, so a failed run leaves the previous download working.
       - name: Publish rolling release
+        if: github.event_name == 'workflow_dispatch' && inputs.publish_apk && vars.AJ_MOBILE_APK_PUBLISH_ENABLED == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VERSION: ${{ steps.build.outputs.version }}
           VERSION_CODE: ${{ steps.build.outputs.version_code }}
         run: |
           set -euo pipefail
-          title="Rakazo for Android $VERSION ($VERSION_CODE)"
+          title="Al jwharah for Android $VERSION ($VERSION_CODE)"
           if ! gh release view "$RELEASE_TAG" --json tagName > /dev/null 2> "$RUNNER_TEMP/view.err"; then
             if ! grep -q "release not found" "$RUNNER_TEMP/view.err"; then
               cat "$RUNNER_TEMP/view.err" >&2
               exit 1
             fi
-            gh release create "$RELEASE_TAG" "$RUNNER_TEMP/rakazo.apk" \
+            gh release create "$RELEASE_TAG" "$RUNNER_TEMP/Al-jwharah-android.apk" \
               --target "$GITHUB_SHA" \
               --title "$title" \
-              --notes "Install rakazo.apk on your Android phone. It updates itself over the air." \
+              --notes "Install Al-jwharah-android.apk on your Android phone. It updates itself over the air." \
               --latest=false
             exit 0
           fi
 
-          staged="rakazo-$VERSION_CODE.apk"
-          cp "$RUNNER_TEMP/rakazo.apk" "$RUNNER_TEMP/$staged"
+          staged="Al-jwharah-android-$VERSION_CODE.apk"
+          cp "$RUNNER_TEMP/Al-jwharah-android.apk" "$RUNNER_TEMP/$staged"
           gh release upload "$RELEASE_TAG" "$RUNNER_TEMP/$staged" --clobber
           assets="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" --jq '.assets')"
           staged_id="$(jq -r --arg name "$staged" '.[] | select(.name == $name) | .id' <<< "$assets")"
-          old_id="$(jq -r '.[] | select(.name == "rakazo.apk") | .id' <<< "$assets")"
+          old_id="$(jq -r '.[] | select(.name == "Al-jwharah-android.apk") | .id' <<< "$assets")"
           if [[ -z "$staged_id" ]]; then
             echo "The uploaded $staged is missing from the release; leaving the previous APK in place." >&2
             exit 1
@@ -124,11 +144,11 @@ jobs:
             gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$old_id"
           fi
           for attempt in 1 2 3; do
-            if gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/assets/$staged_id" -f name=rakazo.apk > /dev/null; then
+            if gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/assets/$staged_id" -f name=Al-jwharah-android.apk > /dev/null; then
               break
             fi
             if [[ "$attempt" == 3 ]]; then
-              echo "Could not rename $staged to rakazo.apk; rename it on the release page." >&2
+              echo "Could not rename $staged to Al-jwharah-android.apk; rename it on the release page." >&2
               exit 1
             fi
             sleep 5

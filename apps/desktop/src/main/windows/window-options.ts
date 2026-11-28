@@ -12,10 +12,11 @@ export function warmWindowTtlMs(value: string | undefined) {
 // Keep in sync with the web background tokens from @rakazo/ui-tokens (asserted in tests).
 // Do not import that package here: desktop packs compiled JS only and ui-tokens is a
 // TypeScript source / devDependency.
-const DARK_BACKGROUND = "#0A0A0A";
+const DARK_BACKGROUND = "#171516";
 const LIGHT_BACKGROUND = "#FFFFFF";
 
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;
+const SHORT_HEX_COLOR = /^#[0-9a-f]{3}$/i;
 
 /** What a window shows before its page paints, when nothing better is known: the system appearance. */
 export function systemWindowBackground(systemUsesDarkColors: boolean) {
@@ -24,7 +25,11 @@ export function systemWindowBackground(systemUsesDarkColors: boolean) {
 
 /** A page's reported theme color, when it is one a window can use as its background. */
 export function paintedBackground(color: string | null | undefined) {
-  return color && HEX_COLOR.test(color) ? color : null;
+  if (!color) return null;
+  if (HEX_COLOR.test(color)) return color;
+  // Production CSS can shorten a theme color (for example, white becomes #fff).
+  if (SHORT_HEX_COLOR.test(color)) return color.replace(/[^#]/g, (digit) => digit.repeat(2));
+  return null;
 }
 
 /** The background the app's page last painted, and the system appearance at the time. */
