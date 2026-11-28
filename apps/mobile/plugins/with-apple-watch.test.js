@@ -31,7 +31,11 @@ function regenerate(directory) {
   const project = xcode.project(file);
   project.parseSync();
   addWatchTarget(project, directory, NAME, config.expo);
-  writeFileSync(file, project.writeSync());
+  const projectText = project.writeSync();
+  expect(projectText).toContain(
+    `INFOPLIST_KEY_CFBundleDisplayName = ${JSON.stringify(config.expo.name)};`,
+  );
+  writeFileSync(file, projectText);
   const regenerated = xcode.project(file);
   regenerated.parseSync();
   addWatchTarget(regenerated, directory, NAME, config.expo);
