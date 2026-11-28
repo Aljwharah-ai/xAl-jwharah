@@ -161,12 +161,6 @@ jobs:
       - name: Changed-area classification tests
         if: steps.areas.outputs.all_packages != 'false'
         run: python3 .github/scripts/changed-areas.test.py
-      - name: Mobile OTA base selection tests
-        if: steps.areas.outputs.all_packages != 'false'
-        run: python3 .github/scripts/ota-base.test.py
-      - name: App Store review submission tests
-        if: steps.areas.outputs.all_packages != 'false'
-        run: node --test .github/scripts/app-store-review.test.mjs
       - name: Script tests
         run: node --test scripts/lazy-vendors.test.mjs scripts/checks/*.test.mjs scripts/release/*.test.mjs scripts/exploratory-qa/*.test.mjs
 
@@ -237,9 +231,7 @@ jobs:
             infra/updater/src/compose-env.test.ts \
             packages/adapters/src/tools/builtin-skills.test.ts \
             packages/adapters/src/providers/messaging/lark/lark-lazy-loading.test.ts \
-            packages/page-kit/src/kit/labels.test.tsx \
-            packages/testkit/src/infra/eas-pnpm-version.test.ts \
-            packages/testkit/src/screenshots/ios-screenshot-catalog.test.ts)
+            packages/page-kit/src/kit/labels.test.tsx)
           # Vitest rejects more shards than test files, so a small set runs whole on the first shard.
           files="$(pnpm exec vitest list --filesOnly "${projects[@]}" "${targets[@]}" | grep -c '\.test\.' || true)"
           if [[ "$WHOLE" == true ]] || (( files < 4 )); then

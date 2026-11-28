@@ -12,8 +12,6 @@ const include = [
   "apps/desktop/src/**/*.test.ts",
   "apps/web/src/**/*.test.{ts,tsx}",
   "apps/web/server/**/*.test.ts",
-  "apps/mobile/{lib,components}/**/*.test.{ts,tsx}",
-  "apps/mobile/plugins/**/*.test.js",
   "apps/api/src/**/*.test.ts",
   "apps/worker/src/**/*.test.ts",
   "apps/cli/src/**/*.test.ts",
@@ -48,7 +46,7 @@ const isolated = include
   );
 
 export default defineConfig({
-  // Mobile imports its translation catalogs as `.po` files.
+  // Web imports its translation catalogs as `.po` files.
   // Some runs start outside the repo, so the config is named rather than searched for.
   plugins: [lingui({ configPath: path.join(root, "lingui.config.ts") })],
   resolve: {

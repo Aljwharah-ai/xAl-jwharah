@@ -9,7 +9,7 @@ const sources = "packages/ui-tokens/assets/app-icons";
 const variants = (await readdir(path(sources)))
   .filter((file) => file.endsWith(".png"))
   .map((file) => ({ id: file.slice(0, -4), square: path(`${sources}/${file}`) }));
-const icons = [{ id: "default", square: path("apps/mobile/assets/icon.png") }, ...variants];
+const icons = [{ id: "default", square: path("apps/desktop/assets/icon.png") }, ...variants];
 
 // The pre-Tahoe Dock shape: a rounded plate inset from the canvas, with a soft shadow below it.
 const MAC_SIZE = 512;
@@ -39,11 +39,7 @@ async function macIcon(square: string) {
     .toBuffer();
 }
 
-for (const dir of [
-  "apps/desktop/assets/app-icons",
-  "apps/mobile/assets/app-icons",
-  "apps/web/public/app-icons",
-]) {
+for (const dir of ["apps/desktop/assets/app-icons", "apps/web/public/app-icons"]) {
   await mkdir(path(dir), { recursive: true });
 }
 for (const { id, square } of icons) {
@@ -57,11 +53,6 @@ for (const { id, square } of icons) {
     .resize(256)
     .png()
     .toFile(path(`apps/desktop/assets/app-icons/${id}.png`));
-  // iPhone home screen icons top out at 60pt @3x, so 180px is the largest any device draws.
-  await sharp(square)
-    .resize(180)
-    .png()
-    .toFile(path(`apps/mobile/assets/app-icons/${id}.png`));
   await sharp(square)
     .resize(128)
     .webp({ quality: 88 })

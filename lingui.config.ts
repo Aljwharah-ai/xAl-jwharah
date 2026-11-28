@@ -1,8 +1,7 @@
 import { defineConfig } from "@lingui/conf";
 import { formatter } from "@lingui/format-po";
 
-// One catalog for web and mobile, so a string both apps show is translated once. Lingui finds this
-// file from either app's folder.
+// The web and the Electron renderer use the same catalog.
 export default defineConfig({
   sourceLocale: "en",
   locales: [
@@ -30,9 +29,6 @@ export default defineConfig({
         "<rootDir>/apps/web/src",
         "<rootDir>/packages/i18n/src",
         "<rootDir>/packages/adapters/src/models/model-provider-registry.ts",
-        "<rootDir>/apps/mobile/app",
-        "<rootDir>/apps/mobile/components",
-        "<rootDir>/apps/mobile/lib",
       ],
       exclude: ["<rootDir>/**/locales/**", "<rootDir>/**/*.test.*", "<rootDir>/**/node_modules/**"],
     },
